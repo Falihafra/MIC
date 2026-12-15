@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Studio — bajuku.co</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-page="studio">
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-dot"></span>
+        bajuku<span>.co</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Buka Menu">☰</button>
+      <nav class="nav-links" id="navLinks">
+        <a href="index.html">Beranda</a>
+        <a href="studio.html" class="active">AI Studio</a>
+        <a href="mitra.html">Mitra Lokal</a>
+        <a href="lacak.html">Lacak &amp; Eco</a>
+        <a href="mitra.html" class="btn btn-maroon btn-sm">Lihat Mitra</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container">
+      <div class="page-banner">
+        <span class="pill-badge">AI Redesign &amp; Custom Sablon Studio</span>
+        <h1>Rancang Outfit Versimu Sekarang</h1>
+        <p>Pilih mode <strong>Upcycle Baju Lama</strong> atau <strong>Custom Baju Baru</strong>, padukan perca wastra lokal dan sablon Neo-Nusantara.</p>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="mode-switcher" id="studioModeSwitcher">
+        <button type="button" class="mode-tab active" data-mode="upcycle">
+          <strong>Upcycle Baju Lama</strong>
+          <span>Unggah foto baju dari lemarimu</span>
+        </button>
+        <button type="button" class="mode-tab" data-mode="baru">
+          <strong>Custom Baju Baru</strong>
+          <span>Pilih blank apparel polos dari katalog</span>
+        </button>
+      </div>
+
+      <div class="studio-layout">
+        <!-- Left Column: Controls -->
+        <div class="card studio-controls">
+          <!-- Panel Mode Upcycle -->
+          <div id="panelUpcycle" class="control-group">
+            <label class="field-label">1. Unggah Foto Baju Lama atau Pilih Contoh</label>
+            <div class="upload-box" id="uploadBox">
+              <input type="file" id="photoUpload" accept="image/*" hidden />
+              <p><strong>Klik untuk unggah foto bajumu</strong> (JPG/PNG)</p>
+              <span id="uploadFileName">Belum ada foto diunggah — memakai pratinjau ilustrasi</span>
+            </div>
+            <div class="chip-grid" id="upcyclePresetList">
+              <button type="button" class="chip active" data-item="Kemeja Denim Kebesaran" data-color="#1E324A" data-base="55000">Kemeja Denim Lama</button>
+              <button type="button" class="chip" data-item="Kaos Oversized Lama" data-color="#F6F1E7" data-base="45000">Kaos Polos Lama</button>
+              <button type="button" class="chip" data-item="Jaket Maroon Lama" data-color="#6B1D2A" data-base="65000">Jaket Lama</button>
+            </div>
+
+            <label class="field-label mt-16">2. Model Redesign AI</label>
+            <select id="redesignStyle" class="input-select">
+              <option value="Boxy Cropped Fit" data-price="15000">Ubah jadi Boxy Cropped Fit (+Rp15.000)</option>
+              <option value="Sleeveless Street Vest" data-price="20000">Ubah jadi Streetwear Vest (+Rp20.000)</option>
+              <option value="Upcycled Utility Tote Bag" data-price="25000">Ubah jadi Utility Tote Bag (+Rp25.000)</option>
+              <option value="Refresh Jahitan & Fit" data-price="0">Pertahankan Siluet / Permak Rapi (+Rp0)</option>
+            </select>
+          </div>
+
+          <!-- Panel Mode Baju Baru -->
+          <div id="panelBaru" class="control-group hidden">
+            <label class="field-label">1. Pilih Blank Apparel (Baju Baru Polos)</label>
+            <div class="chip-grid" id="newApparelList">
+              <button type="button" class="chip active" data-item="Heavyweight Tee 24s (Baru)" data-color="#F6F1E7" data-base="85000">Heavyweight Tee · Rp85rb</button>
+              <button type="button" class="chip" data-item="Denim Jacket Raw Navy (Baru)" data-color="#1E324A" data-base="145000">Denim Jacket · Rp145rb</button>
+              <button type="button" class="chip" data-item="Boxy Workshirt Maroon (Baru)" data-color="#6B1D2A" data-base="120000">Workshirt · Rp120rb</button>
+              <button type="button" class="chip" data-item="Canvas Tote Bag (Baru)" data-color="#E7DEC8" data-base="55000">Canvas Tote · Rp55rb</button>
+            </div>
+
+            <label class="field-label mt-16">2. Pilih Warna Dasar &amp; Ukuran</label>
+            <div class="inline-2">
+              <select id="newColorSelect" class="input-select">
+                <option value="#F6F1E7">Warm Cream</option>
+                <option value="#1E324A">Denim Navy Jeans</option>
+                <option value="#6B1D2A">Maroon Burgundy</option>
+              </select>
+              <select id="newSizeSelect" class="input-select">
+                <option value="S">Ukuran S</option>
+                <option value="M" selected>Ukuran M</option>
+                <option value="L">Ukuran L</option>
+                <option value="XL">Ukuran XL (Oversized)</option>
+              </select>
+            </div>
+          </div>
+
+          <hr class="divider" />
+
+          <!-- Kearifan Lokal 1: Add-on Perca Wastra Lokal -->
+          <div class="control-group">
+            <div class="label-row">
+              <label class="field-label">3. Add-On Perca Wastra Lokal (Zero-Waste Patchwork)</label>
+              <span class="mini-tag">Kearifan Lokal</span>
+            </div>
+            <p class="field-hint">Sisa potongan kain perajin Batik Malangan &amp; Tenun lokal untuk aksen unik anti-limbah.</p>
+            <div class="radio-cards" id="wastraOptions">
+              <label class="radio-card active">
+                <input type="radio" name="wastra" value="none" data-label="Tanpa Perca Wastra" data-price="0" checked />
+                <span>Tanpa Perca</span>
+                <small>Rp0</small>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="wastra" value="pocket" data-label="Saku Perca Batik Malangan" data-price="18000" />
+                <span>Saku Batik Malangan</span>
+                <small>+Rp18.000</small>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="wastra" value="collar" data-label="Aksen Kerah Tenun Lokal" data-price="25000" />
+                <span>Kerah Tenun Lokal</span>
+                <small>+Rp25.000</small>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="wastra" value="elbow" data-label="Tambalan Siku Batik Perca" data-price="22000" />
+                <span>Patch Siku Batik</span>
+                <small>+Rp22.000</small>
+              </label>
+            </div>
+          </div>
+
+          <!-- Kearifan Lokal 2: Preset Sablon Neo-Nusantara -->
+          <div class="control-group">
+            <div class="label-row">
+              <label class="field-label">4. Preset Sablon "Neo-Nusantara Streetwear"</label>
+              <span class="mini-tag navy">Monokrom</span>
+            </div>
+            <p class="field-hint">Grafis line-art &amp; tipografi lokal satu warna yang tajam untuk gaya modern.</p>
+            <div class="radio-cards" id="sablonOptions">
+              <label class="radio-card active">
+                <input type="radio" name="sablon" value="none" data-label="Tanpa Sablon" data-price="0" checked />
+                <span>Tanpa Sablon</span>
+                <small>Rp0</small>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="sablon" value="topeng" data-label="Siluet Topeng Malangan" data-price="25000" />
+                <span>Topeng Malangan</span>
+                <small>+Rp25.000</small>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="sablon" value="teratai" data-label="Motif Teratai Line-Art" data-price="22000" />
+                <span>Motif Teratai</span>
+                <small>+Rp22.000</small>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="sablon" value="aksara" data-label="Tipografi Aksara Jawa" data-price="20000" />
+                <span>Aksara Jawa</span>
+                <small>+Rp20.000</small>
+              </label>
+            </div>
+
+            <div class="ink-selector mt-12">
+              <span>Warna Tinta Sablon:</span>
+              <button type="button" class="ink-dot active" data-ink="#6B1D2A" data-ink-name="Maroon Burgundy" title="Maroon Burgundy" style="background:#6B1D2A;"></button>
+              <button type="button" class="ink-dot" data-ink="#F6F1E7" data-ink-name="Warm Cream" title="Warm Cream" style="background:#F6F1E7;"></button>
+              <button type="button" class="ink-dot" data-ink="#1E324A" data-ink-name="Denim Navy" title="Denim Navy" style="background:#1E324A;"></button>
+              <small id="inkNameLabel">Maroon Burgundy</small>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="field-label" for="customNote">5. Catatan Tambahan untuk AI &amp; Penjahit</label>
+            <input type="text" id="customNote" class="input-text" placeholder="Contoh: Sablon ditaruh di punggung, potongan crop 5 cm..." />
+          </div>
+
+          <button type="button" class="btn btn-maroon btn-full" id="generateAiBtn">
+            ✦ Generate Mockup AI &amp; Tech-Pack
+          </button>
+        </div>
+
+        <!-- Right Column: Live Mockup + Tech-Pack + Pricing -->
+        <div class="studio-preview-col">
+          <div class="card preview-card">
+            <div class="preview-topbar">
+              <span class="tag-navy" id="previewModeBadge">Mode: Upcycle Baju Lama</span>
+              <span class="status-pill" id="aiStatusText">Siap di-generate</span>
+            </div>
+
+            <div class="canvas-stage" id="canvasStage">
+              <!-- Laser Scan Effect -->
+              <div class="ai-scan-line" id="aiScanLine"></div>
+
+              <!-- Uploaded User Photo Layer (hidden unless file uploaded) -->
+              <img id="uploadedImgPreview" class="uploaded-photo hidden" alt="Foto baju pengguna" />
+
+              <!-- Dynamic SVG Garment Preview -->
+              <svg id="studioGarmentSvg" viewBox="0 0 320 300" class="studio-svg" aria-label="Pratinjau Baju">
+                <!-- Garment Silhouette -->
+                <path id="svgBody" d="M95 55 L130 40 Q160 55 190 40 L225 55 L275 110 L245 142 L222 120 L222 255 L98 255 L98 120 L75 142 L45 110 Z" fill="#1E324A" stroke="#132234" stroke-width="3"/>
+                <path id="svgCollar" d="M130 40 Q160 66 190 40" fill="none" stroke="#6B1D2A" stroke-width="4" opacity="0.35"/>
+
+                <!-- Wastra: Pocket -->
+                <g id="svgWastraPocket" class="hidden">
+                  <rect x="176" y="102" width="34" height="36" rx="4" fill="#6B1D2A" stroke="#F6F1E7" stroke-width="2"/>
+                  <path d="M180 112 Q193 106 206 112 M180 122 Q193 116 206 122 M180 132 Q193 126 206 132" fill="none" stroke="#F6F1E7" stroke-width="1.5"/>
+                </g>
+
+                <!-- Wastra: Collar -->
+                <g id="svgWastraCollar" class="hidden">
+                  <path d="M126 42 Q160 72 194 42 L186 58 Q160 80 134 58 Z" fill="#6B1D2A" stroke="#F6F1E7" stroke-width="1.8"/>
+                  <line x1="142" y1="53" x2="178" y2="53" stroke="#F6F1E7" stroke-dasharray="3 3" stroke-width="1.5"/>
+                </g>
+
+                <!-- Wastra: Elbow Patches -->
+                <g id="svgWastraElbow" class="hidden">
+                  <ellipse cx="76" cy="116" rx="14" ry="10" transform="rotate(-35 76 116)" fill="#6B1D2A" stroke="#F6F1E7" stroke-width="1.8"/>
+                  <ellipse cx="244" cy="116" rx="14" ry="10" transform="rotate(35 244 116)" fill="#6B1D2A" stroke="#F6F1E7" stroke-width="1.8"/>
+                </g>
+
+                <!-- Sablon Overlay Group -->
+                <g id="svgSablonGroup" transform="translate(160, 168)">
+                  <!-- Topeng Malangan Line-Art -->
+                  <g id="sablonTopeng" class="hidden" fill="none" stroke="#6B1D2A" stroke-width="2.4" stroke-linejoin="round">
+                    <path d="M-24 -26 L-12 -36 L0 -26 L12 -36 L24 -26 L20 12 Q0 34 -20 12 Z"/>
+                    <path d="M-15 -10 Q-8 -16 -3 -10 M3 -10 Q8 -16 15 -10"/>
+                    <path d="M0 -14 L0 4 M-10 12 Q0 19 10 12"/>
+                    <circle cx="0" cy="-21" r="2.5" fill="currentColor"/>
+                  </g>
+                  <!-- Teratai Minimalis -->
+                  <g id="sablonTeratai" class="hidden" fill="none" stroke="#6B1D2A" stroke-width="2.4">
+                    <path d="M0 -28 C10 -12 10 10 0 24 C-10 10 -10 -12 0 -28 Z"/>
+                    <path d="M0 -20 C20 -10 26 8 16 22 C6 14 2 2 0 -20 Z"/>
+                    <path d="M0 -20 C-20 -10 -26 8 -16 22 C-6 14 -2 2 0 -20 Z"/>
+                    <line x1="-22" y1="28" x2="22" y2="28" stroke-width="2"/>
+                  </g>
+                  <!-- Aksara Jawa Streetwear -->
+                  <g id="sablonAksara" class="hidden" fill="#6B1D2A">
+                    <text x="0" y="-4" text-anchor="middle" font-size="22" font-weight="700" font-family="Space Grotesk, sans-serif">ꦧꦗꦸꦏꦸ</text>
+                    <text x="0" y="16" text-anchor="middle" font-size="10" letter-spacing="3" font-weight="700" font-family="Space Grotesk, sans-serif">NGRUMAT · MLG</text>
+                  </g>
+                </g>
+              </svg>
+
+              <!-- Floating Overlay Badge for Photo Upload Mode -->
+              <div id="photoOverlayChips" class="photo-overlay-chips hidden"></div>
+            </div>
+
+            <!-- AI Tech-Pack Summary -->
+            <div class="techpack-box" id="techpackBox">
+              <h4>Ringkasan AI Tech-Pack (Panduan Penjahit)</h4>
+              <ul id="techpackList">
+                <li><strong>Item:</strong> Kemeja Denim Kebesaran (Upcycle)</li>
+                <li><strong>Pola:</strong> Boxy Cropped Fit</li>
+                <li><strong>Perca Wastra:</strong> Tanpa Perca Wastra</li>
+                <li><strong>Sablon:</strong> Tanpa Sablon</li>
+              </ul>
+            </div>
+
+            <!-- Transparent Price Breakdown -->
+            <div class="price-card">
+              <div class="price-row">
+                <span id="priceBaseLabel">Jasa Dasar / Apparel</span>
+                <strong id="priceBaseVal">Rp55.000</strong>
+              </div>
+              <div class="price-row">
+                <span>Modifikasi Model</span>
+                <strong id="priceStyleVal">Rp15.000</strong>
+              </div>
+              <div class="price-row">
+                <span>Add-on Perca Wastra</span>
+                <strong id="priceWastraVal">Rp0</strong>
+              </div>
+              <div class="price-row">
+                <span>Sablon Neo-Nusantara</span>
+                <strong id="priceSablonVal">Rp0</strong>
+              </div>
+              <div class="price-row muted">
+                <span>Biaya Layanan Platform (10%)</span>
+                <strong id="priceFeeVal">Rp7.000</strong>
+              </div>
+              <div class="price-row total">
+                <span>Estimasi Total</span>
+                <strong id="priceTotalVal">Rp77.000</strong>
+              </div>
+              <button type="button" class="btn btn-navy btn-full mt-12" id="proceedToMitraBtn">
+                Lanjut Pilih Mitra Lokal →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <a href="index.html" class="brand brand-light"><span class="brand-dot"></span>bajuku<span>.co</span></a>
+        <p>Ekosistem Kustomisasi, Upcycle &amp; Sablon Fashion Berbasis AI + Maker Lokal.</p>
+      </div>
+      <div class="footer-links">
+        <a href="index.html">Beranda</a>
+        <a href="studio.html">AI Studio</a>
+        <a href="mitra.html">Mitra Lokal</a>
+        <a href="lacak.html">Lacak &amp; Eco</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>bajuku.co — Reimagine Fashion, Redefine Style</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-page="home">
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-dot"></span>
+        bajuku<span>.co</span>
+      </a>
+      <button class="nav-toggle" id="navToggle" aria-label="Buka Menu">☰</button>
+      <nav class="nav-links" id="navLinks">
+        <a href="index.html" class="active">Beranda</a>
+        <a href="studio.html">AI Studio</a>
+        <a href="mitra.html">Mitra Lokal</a>
+        <a href="lacak.html">Lacak &amp; Eco</a>
+        <a href="studio.html" class="btn btn-maroon btn-sm">Mulai Desain</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <span class="pill-badge">AI Fashion &amp; Craft Lokal Malang</span>
+        <h1>Ubah Baju Lama atau Custom Baju Baru, Dijahit <span>Maker Lokal.</span></h1>
+        <p>
+          Visualisasikan ide <strong>upcycle</strong> maupun <strong>custom sablon baju baru</strong>
+          dengan AI, tambahkan sentuhan <strong>Perca Wastra</strong> &amp; grafis
+          <strong>Neo-Nusantara Streetwear</strong>, lalu eksekusi di penjahit dan studio sablon terdekat.
+        </p>
+        <div class="hero-actions">
+          <a href="studio.html?mode=upcycle" class="btn btn-maroon">Upcycle Baju Lama</a>
+          <a href="studio.html?mode=baru" class="btn btn-navy-outline">Custom Baju Baru</a>
+        </div>
+        <div class="hero-stats">
+          <div>
+            <strong>1.160+</strong>
+            <span>Potensi UMKM Fashion Malang</span>
+          </div>
+          <div>
+            <strong>2 Mode</strong>
+            <span>Upcycle &amp; Baju Baru Polos</span>
+          </div>
+          <div>
+            <strong>100%</strong>
+            <span>Harga &amp; Tech-Pack Transparan</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Before / After Card -->
+      <div class="hero-showcase card">
+        <div class="showcase-header">
+          <span class="tag-navy">Preview Transformasi AI</span>
+          <div class="toggle-group" id="heroToggle">
+            <button type="button" class="toggle-btn active" data-state="after">Sesudah (AI)</button>
+            <button type="button" class="toggle-btn" data-state="before">Sebelum</button>
+          </div>
+        </div>
+        <div class="showcase-stage" id="heroStage">
+          <svg viewBox="0 0 320 300" class="garment-hero-svg" aria-label="Ilustrasi Jaket Denim">
+            <!-- Base Jacket Silhouette -->
+            <path id="heroGarmentBody" d="M95 55 L130 40 Q160 55 190 40 L225 55 L275 110 L245 142 L222 120 L222 255 L98 255 L98 120 L75 142 L45 110 Z" fill="#1E324A" stroke="#132234" stroke-width="3"/>
+            <!-- Collar -->
+            <path d="M130 40 L160 72 L190 40" fill="none" stroke="#F6F1E7" stroke-width="3"/>
+            <!-- Center Seam -->
+            <line x1="160" y1="72" x2="160" y2="255" stroke="#314C6E" stroke-width="2" stroke-dasharray="5 4"/>
+            <!-- After-Only Details: Wastra Pocket + Neo-Nusantara Print -->
+            <g id="heroAfterDetails">
+              <!-- Perca Batik Malangan Pocket -->
+              <rect x="174" y="108" width="34" height="36" rx="4" fill="#6B1D2A" stroke="#F6F1E7" stroke-width="2"/>
+              <path d="M178 118 Q191 112 204 118 M178 128 Q191 122 204 128 M178 138 Q191 132 204 138" fill="none" stroke="#F6F1E7" stroke-width="1.5"/>
+              <!-- Cropped Hem Stitch -->
+              <line x1="98" y1="215" x2="222" y2="215" stroke="#6B1D2A" stroke-width="4"/>
+              <rect x="96" y="217" width="128" height="42" fill="#F6F1E7"/>
+              <!-- Neo-Nusantara Teratai Graphic -->
+              <g transform="translate(128, 126)" fill="none" stroke="#F6F1E7" stroke-width="2">
+                <path d="M0 -18 C8 -8 8 8 0 18 C-8 8 -8 -8 0 -18 Z"/>
+                <path d="M0 -14 C14 -6 18 6 12 16 C4 10 2 2 0 -14 Z"/>
+                <path d="M0 -14 C-14 -6 -18 6 -12 16 C-4 10 -2 2 0 -14 Z"/>
+                <circle cx="0" cy="2" r="3" fill="#6B1D2A"/>
+              </g>
+            </g>
+          </svg>
+        </div>
+        <div class="showcase-caption" id="heroCaption">
+          <strong>Cropped Denim Jacket + Perca Batik Malangan</strong>
+          <p>Hasil ubahan kemeja denim lama dengan potongan crop, saku perca wastra, &amp; sablon Teratai minimalis.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Two Paths Section -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Dua Jalur Kreasi</span>
+        <h2>Mau Permak Baju Lama atau Bikin Dari Nol?</h2>
+      </div>
+      <div class="grid-2">
+        <article class="card feature-card">
+          <div class="icon-badge maroon">01</div>
+          <h3>Upcycle &amp; Redesign Baju Lama</h3>
+          <p>
+            Punya kemeja kebesaran, jeans usang, atau kaos yang mulai membosankan? Unggah fotonya,
+            pilih gaya potongan baru, dan biarkan AI menghasilkan mockup plus pola untuk penjahit lokal.
+          </p>
+          <ul class="check-list">
+            <li>Kurangi limbah tekstil (prinsip <em>Ngrumat</em>)</li>
+            <li>Opsi ubah jadi cropped jacket, vest, hingga tote bag</li>
+            <li>Dapat poin <strong>Eco-Reward</strong> setiap transaksi</li>
+          </ul>
+          <a href="studio.html?mode=upcycle" class="btn btn-maroon">Coba Mode Upcycle →</a>
+        </article>
+
+        <article class="card feature-card">
+          <div class="icon-badge navy">02</div>
+          <h3>Custom &amp; Sablon Baju Baru</h3>
+          <p>
+            Ingin bikin outfit baru yang <em>one-of-a-kind</em> atau seragam komunitas tanpa minimal order ribet?
+            Pilih bahan pakaian polos berkualitas lalu padukan sablon &amp; aksen wastra sesuai selera.
+          </p>
+          <ul class="check-list">
+            <li>Pilihan blank apparel: Heavyweight Tee, Denim, Workshirt, Tote</li>
+            <li>Preset sablon <strong>Neo-Nusantara Streetwear</strong> siap pakai</li>
+            <li>Dikerjakan studio sablon &amp; penjahit UMKM lokal</li>
+          </ul>
+          <a href="studio.html?mode=baru" class="btn btn-navy">Coba Mode Baju Baru →</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Local Wisdom Spotlight -->
+  <section class="section section-alt">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Sentuhan Kearifan Lokal</span>
+        <h2>Modern di Mata Gen Z, Berakar pada Budaya Nusantara</h2>
+      </div>
+      <div class="grid-2">
+        <div class="card craft-card">
+          <span class="tag-maroon">Zero-Waste Patchwork</span>
+          <h3>Add-On Perca Wastra Lokal</h3>
+          <p>
+            Tambahkan aksen saku, kerah, atau tambalan siku menggunakan <strong>kain perca sisa produksi perajin Batik Malangan &amp; Tenun lokal</strong>.
+            Membuat pakaianmu unik sekaligus menampung limbah perca perajin setempat.
+          </p>
+        </div>
+        <div class="card craft-card">
+          <span class="tag-navy">Monochrome Graphic Print</span>
+          <h3>Preset Sablon Neo-Nusantara Streetwear</h3>
+          <p>
+            Pilihan desain grafis minimalis bergaya <em>streetwear</em>—mulai dari siluet <strong>Topeng Malangan</strong>,
+            motif <strong>Teratai</strong>, hingga tipografi <strong>Aksara Jawa</strong>—dicetak satu warna
+            (<em>Maroon Burgundy</em> atau <em>Warm Cream</em>).
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Cara Kerja</span>
+        <h2>Dari Ide di Layar ke Lemarimu dalam 4 Langkah</h2>
+      </div>
+      <div class="grid-4">
+        <div class="step-card">
+          <span class="step-num">1</span>
+          <h4>Pilih Mode</h4>
+          <p>Unggah foto baju lamamu untuk di-<em>upcycle</em>, atau pilih baju baru polos dari katalog.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">2</span>
+          <h4>Kustomisasi AI</h4>
+          <p>Atur potongan, tambah perca Batik/Tenun, dan tempel preset sablon Neo-Nusantara.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">3</span>
+          <h4>Pilih Maker Lokal</h4>
+          <p>Sistem meneruskan <em>tech-pack</em> ke penjahit &amp; studio sablon terdekat di Malang.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">4</span>
+          <h4>Lacak &amp; Raih Poin</h4>
+          <p>Pantau progres pengerjaan secara <em>real-time</em> dan kumpulkan poin Eco-Reward.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <a href="index.html" class="brand brand-light">
+          <span class="brand-dot"></span>
+          bajuku<span>.co</span>
+        </a>
+        <p>Ekosistem Kustomisasi, Upcycle &amp; Sablon Fashion Berbasis AI + Maker Lokal.</p>
+      </div>
+      <div class="footer-links">
+        <a href="index.html">Beranda</a>
+        <a href="studio.html">AI Studio</a>
+        <a href="mitra.html">Mitra Lokal</a>
+        <a href="lacak.html">Lacak &amp; Eco</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
