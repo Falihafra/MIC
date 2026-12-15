@@ -32,7 +32,7 @@
       <div class="page-banner">
         <span class="pill-badge">AI Redesign &amp; Custom Sablon Studio</span>
         <h1>Rancang Outfit Versimu Sekarang</h1>
-        <p>Pilih mode <strong>Upcycle Baju Lama</strong> atau <strong>Custom Baju Baru</strong>, padukan perca wastra lokal dan sablon Neo-Nusantara.</p>
+        <p>Unggah foto baju lamamu atau pilih baju baru polos, lalu biarkan AI menganalisis bahan &amp; menyusun panduan jahit untuk maker lokal.</p>
       </div>
 
       <!-- Mode Switcher -->
@@ -56,7 +56,7 @@
             <div class="upload-box" id="uploadBox">
               <input type="file" id="photoUpload" accept="image/*" hidden />
               <p><strong>Klik untuk unggah foto bajumu</strong> (JPG/PNG)</p>
-              <span id="uploadFileName">Belum ada foto diunggah — memakai pratinjau ilustrasi</span>
+              <span id="uploadFileName">AI Vision akan membaca foto bajumu secara otomatis</span>
             </div>
             <div class="chip-grid" id="upcyclePresetList">
               <button type="button" class="chip active" data-item="Kemeja Denim Kebesaran" data-color="#1E324A" data-base="55000">Kemeja Denim Lama</button>
@@ -172,33 +172,29 @@
           </div>
 
           <div class="control-group">
-            <label class="field-label" for="customNote">5. Catatan Tambahan untuk AI &amp; Penjahit</label>
-            <input type="text" id="customNote" class="input-text" placeholder="Contoh: Sablon ditaruh di punggung, potongan crop 5 cm..." />
+            <label class="field-label" for="customNote">5. Catatan Kustom untuk AI (Bisa Minta Detail Tambahan!)</label>
+            <input type="text" id="customNote" class="input-text" placeholder="Contoh: Tambah 2 saku bawah &amp; jahitan kontras cream..." />
           </div>
 
           <button type="button" class="btn btn-maroon btn-full" id="generateAiBtn">
-            ✦ Generate Mockup AI &amp; Tech-Pack
+            ✦ Generate Desain &amp; Analisis AI
           </button>
         </div>
 
-        <!-- Right Column: Live Mockup + Tech-Pack + Pricing -->
+        <!-- Right Column: Live Mockup + AI Analysis + Pricing -->
         <div class="studio-preview-col">
           <div class="card preview-card">
             <div class="preview-topbar">
               <span class="tag-navy" id="previewModeBadge">Mode: Upcycle Baju Lama</span>
-              <span class="status-pill" id="aiStatusText">Siap di-generate</span>
+              <span class="status-pill" id="aiStatusText">Siap di-generate AI</span>
             </div>
 
             <div class="canvas-stage" id="canvasStage">
-              <!-- Laser Scan Effect -->
               <div class="ai-scan-line" id="aiScanLine"></div>
 
-              <!-- Uploaded User Photo Layer (hidden unless file uploaded) -->
               <img id="uploadedImgPreview" class="uploaded-photo hidden" alt="Foto baju pengguna" />
 
-              <!-- Dynamic SVG Garment Preview -->
               <svg id="studioGarmentSvg" viewBox="0 0 320 300" class="studio-svg" aria-label="Pratinjau Baju">
-                <!-- Garment Silhouette -->
                 <path id="svgBody" d="M95 55 L130 40 Q160 55 190 40 L225 55 L275 110 L245 142 L222 120 L222 255 L98 255 L98 120 L75 142 L45 110 Z" fill="#1E324A" stroke="#132234" stroke-width="3"/>
                 <path id="svgCollar" d="M130 40 Q160 66 190 40" fill="none" stroke="#6B1D2A" stroke-width="4" opacity="0.35"/>
 
@@ -222,35 +218,49 @@
 
                 <!-- Sablon Overlay Group -->
                 <g id="svgSablonGroup" transform="translate(160, 168)">
-                  <!-- Topeng Malangan Line-Art -->
                   <g id="sablonTopeng" class="hidden" fill="none" stroke="#6B1D2A" stroke-width="2.4" stroke-linejoin="round">
                     <path d="M-24 -26 L-12 -36 L0 -26 L12 -36 L24 -26 L20 12 Q0 34 -20 12 Z"/>
                     <path d="M-15 -10 Q-8 -16 -3 -10 M3 -10 Q8 -16 15 -10"/>
                     <path d="M0 -14 L0 4 M-10 12 Q0 19 10 12"/>
                     <circle cx="0" cy="-21" r="2.5" fill="currentColor"/>
                   </g>
-                  <!-- Teratai Minimalis -->
                   <g id="sablonTeratai" class="hidden" fill="none" stroke="#6B1D2A" stroke-width="2.4">
                     <path d="M0 -28 C10 -12 10 10 0 24 C-10 10 -10 -12 0 -28 Z"/>
                     <path d="M0 -20 C20 -10 26 8 16 22 C6 14 2 2 0 -20 Z"/>
                     <path d="M0 -20 C-20 -10 -26 8 -16 22 C-6 14 -2 2 0 -20 Z"/>
                     <line x1="-22" y1="28" x2="22" y2="28" stroke-width="2"/>
                   </g>
-                  <!-- Aksara Jawa Streetwear -->
                   <g id="sablonAksara" class="hidden" fill="#6B1D2A">
                     <text x="0" y="-4" text-anchor="middle" font-size="22" font-weight="700" font-family="Space Grotesk, sans-serif">ꦧꦗꦸꦏꦸ</text>
                     <text x="0" y="16" text-anchor="middle" font-size="10" letter-spacing="3" font-weight="700" font-family="Space Grotesk, sans-serif">NGRUMAT · MLG</text>
                   </g>
                 </g>
+
+                <!-- Dynamic Layer Rendered by Real Gemini AI -->
+                <g id="aiCustomLayer"></g>
               </svg>
 
-              <!-- Floating Overlay Badge for Photo Upload Mode -->
               <div id="photoOverlayChips" class="photo-overlay-chips hidden"></div>
+            </div>
+
+            <!-- Real AI Vision & Tailor Output Card -->
+            <div class="ai-result-card hidden" id="aiResultCard">
+              <div class="label-row">
+                <span class="tag-maroon">✦ Hasil Analisis &amp; Desain AI</span>
+                <small id="aiEngineBadge" style="color: var(--muted); font-weight: 600;">Gemini Vision</small>
+              </div>
+              <p id="aiAnalysisText" class="ai-summary-p"></p>
+              <div class="ai-sub-box">
+                <strong>Instruksi Teknis Penjahit Lokal:</strong>
+                <ol id="aiTailorStepsList"></ol>
+              </div>
+              <p id="aiPlacementAdvice" class="ai-tip-p"></p>
+              <span id="aiEcoImpactTag" class="tag-navy mt-12"></span>
             </div>
 
             <!-- AI Tech-Pack Summary -->
             <div class="techpack-box" id="techpackBox">
-              <h4>Ringkasan AI Tech-Pack (Panduan Penjahit)</h4>
+              <h4>Ringkasan Spesifikasi Pesanan</h4>
               <ul id="techpackList">
                 <li><strong>Item:</strong> Kemeja Denim Kebesaran (Upcycle)</li>
                 <li><strong>Pola:</strong> Boxy Cropped Fit</li>

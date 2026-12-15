@@ -8,7 +8,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (page === "lacak") initLacakPage();
 });
 
-/* ---------- Helpers ---------- */
+/* ---------- HELPERS ---------- */
 function formatRupiah(num) {
   return "Rp" + Number(num || 0).toLocaleString("id-ID");
 }
@@ -49,10 +49,10 @@ function initHomePage() {
   });
 }
 
-/* ---------- 2. AI STUDIO (studio.html) ---------- */
+/* ---------- 2. AI STUDIO (studio.html — Real Gemini AI Integration) ---------- */
 function initStudioPage() {
   const state = {
-    mode: "upcycle", // 'upcycle' | 'baru'
+    mode: "upcycle",
     itemName: "Kemeja Denim Kebesaran",
     basePrice: 55000,
     garmentColor: "#1E324A",
@@ -68,7 +68,10 @@ function initStudioPage() {
     inkColor: "#6B1D2A",
     inkName: "Maroon Burgundy",
     hasUploadedPhoto: false,
-    note: ""
+    imageBase64: null,
+    imageMimeType: null,
+    note: "",
+    aiResult: null
   };
 
   const params = new URLSearchParams(window.location.search);
@@ -107,8 +110,9 @@ function initStudioPage() {
       panelBaru.classList.remove("hidden");
       previewModeBadge.textContent = "Mode: Custom Baju Baru";
 
-      // Reset photo mode when switching to blank apparel
       state.hasUploadedPhoto = false;
+      state.imageBase64 = null;
+      state.imageMimeType = null;
       uploadedImgPreview.classList.add("hidden");
       studioGarmentSvg.classList.remove("hidden");
       photoOverlayChips.classList.add("hidden");
@@ -124,37 +128,41 @@ function initStudioPage() {
     renderStudio();
   }
 
-  // Mode switcher events
   modeTabs.forEach((tab) => {
     tab.addEventListener("click", () => setMode(tab.dataset.mode));
   });
 
-  // Upload photo
+  // Upload foto + simpan Base64 untuk dikirim ke Gemini Vision API
   uploadBox.addEventListener("click", () => photoUpload.click());
   photoUpload.addEventListener("change", (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    uploadFileName.textContent = `Foto terunggah: ${file.name}`;
+    uploadFileName.textContent = `Foto siap dianalisis AI: ${file.name}`;
     const reader = new FileReader();
     reader.onload = (ev) => {
-      uploadedImgPreview.src = ev.target.result;
+      const dataUrl = ev.target.result;
+      uploadedImgPreview.src = dataUrl;
       uploadedImgPreview.classList.remove("hidden");
       studioGarmentSvg.classList.add("hidden");
       photoOverlayChips.classList.remove("hidden");
+
       state.hasUploadedPhoto = true;
-      state.itemName = `Foto Baju Milikmu (${file.name.slice(0, 18)})`;
+      state.imageMimeType = file.type || "image/jpeg";
+      state.imageBase64 = dataUrl.split(",")[1];
+      state.itemName = `Foto Baju (${file.name.slice(0, 18)})`;
       renderStudio();
     };
     reader.readAsDataURL(file);
   });
 
-  // Upcycle presets
   document.getElementById("upcyclePresetList").addEventListener("click", (e) => {
     const chip = e.target.closest(".chip");
     if (!chip) return;
     document.querySelectorAll("#upcyclePresetList .chip").forEach((c) => c.classList.remove("active"));
     chip.classList.add("active");
     state.hasUploadedPhoto = false;
+    state.imageBase64 = null;
+    state.imageMimeType = null;
     uploadedImgPreview.classList.add("hidden");
     studioGarmentSvg.classList.remove("hidden");
     photoOverlayChips.classList.add("hidden");
@@ -164,14 +172,12 @@ function initStudioPage() {
     renderStudio();
   });
 
-  // Upcycle redesign style
   document.getElementById("redesignStyle").addEventListener("change", (e) => {
     state.styleLabel = e.target.value;
     state.stylePrice = Number(e.target.selectedOptions[0].dataset.price);
     renderStudio();
   });
 
-  // New apparel presets
   document.getElementById("newApparelList").addEventListener("click", (e) => {
     const chip = e.target.closest(".chip");
     if (!chip) return;
@@ -196,7 +202,6 @@ function initStudioPage() {
     renderStudio();
   });
 
-  // Wastra local patchwork
   document.getElementById("wastraOptions").addEventListener("change", (e) => {
     if (e.target.name !== "wastra") return;
     document.querySelectorAll("#wastraOptions .radio-card").forEach((c) => c.classList.remove("active"));
@@ -207,7 +212,6 @@ function initStudioPage() {
     renderStudio();
   });
 
-  // Sablon Neo-Nusantara
   document.getElementById("sablonOptions").addEventListener("change", (e) => {
     if (e.target.name !== "sablon") return;
     document.querySelectorAll("#sablonOptions .radio-card").forEach((c) => c.classList.remove("active"));
@@ -218,7 +222,6 @@ function initStudioPage() {
     renderStudio();
   });
 
-  // Ink color buttons
   document.querySelectorAll(".ink-dot").forEach((dot) => {
     dot.addEventListener("click", () => {
       document.querySelectorAll(".ink-dot").forEach((d) => d.classList.remove("active"));
@@ -234,25 +237,95 @@ function initStudioPage() {
     state.note = e.target.value.trim();
   });
 
-  // AI Generate scan animation
+  // Panggilan Real AI ke Backend Vercel (/api/generate)
   const generateBtn = document.getElementById("generateAiBtn");
   const canvasStage = document.getElementById("canvasStage");
   const aiStatusText = document.getElementById("aiStatusText");
 
-  generateBtn.addEventListener("click", () => {
+  generateBtn.addEventListener("click", async () => {
     canvasStage.classList.add("scanning");
-    aiStatusText.textContent = "AI sedang memindai & menyusun Tech-Pack...";
+    aiStatusText.textContent = "AI sedang menganalisis & menyusun desain...";
     generateBtn.disabled = true;
+    generateBtn.textContent = "Memproses AI...";
 
-    setTimeout(() => {
+    try {
+      const response = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: state.mode,
+          itemName: state.itemName,
+          garmentColor: state.garmentColor,
+          styleLabel: state.styleLabel,
+          wastraLabel: state.wastraLabel,
+          sablonLabel: state.sablonLabel,
+          inkName: state.inkName,
+          inkColor: state.inkColor,
+          note: state.note,
+          imageBase64: state.imageBase64,
+          imageMimeType: state.imageMimeType
+        })
+      });
+
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || "Gagal terhubung ke server AI");
+      }
+
+      state.aiResult = data.result;
+      displayAiResult(data.result, "Gemini Vision AI");
+      aiStatusText.textContent = "✓ Berhasil Di-generate AI";
+    } catch (err) {
+      // Fallback otomatis jika dijalankan lokal tanpa Vercel atau API key belum diisi
+      const fallbackResult = {
+        garmentAnalysis: `Item ${state.itemName} cocok dipadukan dengan pola ${state.styleLabel}. Karakteristik kain mendukung jahitan aplikasi perca maupun sablon monokrom tanpa merusak serat.`,
+        tailorSteps: [
+          `Ukur dan tandai garis pola ${state.styleLabel} dengan toleransi kampuh 1,5 cm.`,
+          state.wastraType !== "none"
+            ? `Tempelkan ${state.wastraLabel} menggunakan teknik setik tindas ganda benang senada.`
+            : "Rapikan bagian kelim dan sambungan bahu dengan obras rapat.",
+          state.sablonType !== "none"
+            ? `Cetak grafis ${state.sablonLabel} dengan tinta ${state.inkName} dan curing suhu 160°C.`
+            : "Lakukan steam akhir dan pengecekan kualitas jahitan."
+        ],
+        placementAdvice: "Rekomendasi terbaik: tempatkan aksen kontras di area dada/punggung agar siluet terlihat proporsional.",
+        ecoImpact:
+          state.mode === "upcycle"
+            ? "Estimasi menyelamatkan ±0,7 kg limbah tekstil & menghemat ±1.900 liter air."
+            : "Memanfaatkan perca zero-waste lokal & produksi tanpa stok berlebih.",
+        extraSvgElements: ""
+      };
+      state.aiResult = fallbackResult;
+      displayAiResult(fallbackResult, "Mode Offline Fallback");
+      aiStatusText.textContent = "✓ Tech-Pack Siap";
+      console.warn("Info AI:", err.message);
+    } finally {
       canvasStage.classList.remove("scanning");
-      aiStatusText.textContent = "✓ Mockup AI & Tech-Pack Siap";
       generateBtn.disabled = false;
+      generateBtn.textContent = "✦ Generate Desain & Analisis AI";
       renderStudio();
-    }, 1100);
+    }
   });
 
-  // Save draft & go to mitra.html
+  function displayAiResult(res, engineLabel) {
+    const card = document.getElementById("aiResultCard");
+    card.classList.remove("hidden");
+    document.getElementById("aiEngineBadge").textContent = engineLabel;
+    document.getElementById("aiAnalysisText").textContent = res.garmentAnalysis || "";
+    document.getElementById("aiPlacementAdvice").textContent = "💡 " + (res.placementAdvice || "");
+    document.getElementById("aiEcoImpactTag").textContent = "🌱 " + (res.ecoImpact || "");
+
+    const stepsList = document.getElementById("aiTailorStepsList");
+    stepsList.innerHTML = (res.tailorSteps || [])
+      .map((step) => `<li>${step}</li>`)
+      .join("");
+
+    const customLayer = document.getElementById("aiCustomLayer");
+    if (customLayer) {
+      customLayer.innerHTML = res.extraSvgElements || "";
+    }
+  }
+
   document.getElementById("proceedToMitraBtn").addEventListener("click", () => {
     const subtotal = state.basePrice + state.stylePrice + state.wastraPrice + state.sablonPrice;
     const fee = Math.round(subtotal * 0.1);
@@ -260,6 +333,7 @@ function initStudioPage() {
 
     const draft = {
       ...state,
+      imageBase64: null,
       subtotal,
       fee,
       total
@@ -269,15 +343,12 @@ function initStudioPage() {
   });
 
   function renderStudio() {
-    // Update SVG garment base color
     document.getElementById("svgBody").setAttribute("fill", state.garmentColor);
 
-    // Toggle Wastra overlays
     document.getElementById("svgWastraPocket").classList.toggle("hidden", state.wastraType !== "pocket");
     document.getElementById("svgWastraCollar").classList.toggle("hidden", state.wastraType !== "collar");
     document.getElementById("svgWastraElbow").classList.toggle("hidden", state.wastraType !== "elbow");
 
-    // Toggle Sablon overlays & ink color
     const topeng = document.getElementById("sablonTopeng");
     const teratai = document.getElementById("sablonTeratai");
     const aksara = document.getElementById("sablonAksara");
@@ -290,7 +361,6 @@ function initStudioPage() {
     teratai.setAttribute("stroke", state.inkColor);
     aksara.setAttribute("fill", state.inkColor);
 
-    // Update overlay chips if user uploaded a photo
     if (state.hasUploadedPhoto) {
       photoOverlayChips.innerHTML = `
         <span>${state.styleLabel}</span>
@@ -299,7 +369,6 @@ function initStudioPage() {
       `;
     }
 
-    // Tech-Pack list
     document.getElementById("techpackList").innerHTML = `
       <li><strong>Mode &amp; Item:</strong> ${state.itemName} (${state.mode === "upcycle" ? "Upcycle" : "Baju Baru"})</li>
       <li><strong>Pola / Ukuran:</strong> ${state.styleLabel}</li>
@@ -307,7 +376,6 @@ function initStudioPage() {
       <li><strong>Sablon Neo-Nusantara:</strong> ${state.sablonLabel}${state.sablonType !== "none" ? " · Tinta " + state.inkName : ""}</li>
     `;
 
-    // Pricing calculation (with 10% platform commission)
     const subtotal = state.basePrice + state.stylePrice + state.wastraPrice + state.sablonPrice;
     const fee = Math.round(subtotal * 0.1);
     const total = subtotal + fee;
@@ -460,7 +528,7 @@ function initMitraPage() {
         ? `${savedDraft.styleLabel} · ${savedDraft.wastraLabel} · ${savedDraft.sablonLabel}`
         : "Konsultasi langsung dengan mitra",
       total: savedDraft ? savedDraft.total : 77000,
-      step: 0 // 0..3
+      step: 0
     };
 
     orders.unshift(newOrder);
@@ -484,7 +552,6 @@ function initLacakPage() {
   const container = document.getElementById("ordersContainer");
   let orders = JSON.parse(localStorage.getItem("bajuku_orders") || "[]");
 
-  // Default sample order so page looks alive immediately
   if (orders.length === 0) {
     orders = [
       {

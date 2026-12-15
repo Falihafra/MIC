@@ -822,3 +822,37 @@ a {
   .nav-links.open { display: flex; }
   .draft-banner { flex-direction: column; align-items: flex-start; }
 }
+
+/* Real AI Result Box */
+.ai-result-card {
+  margin-top: 16px;
+  padding: 16px;
+  background: #ffffff;
+  border: 1.5px solid var(--maroon);
+  border-radius: 12px;
+}
+.ai-summary-p {
+  font-size: 0.88rem;
+  color: var(--navy);
+  margin: 10px 0;
+}
+.ai-sub-box {
+  background: var(--cream);
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+}
+.ai-sub-box ol {
+  margin-left: 18px;
+  margin-top: 6px;
+  color: var(--muted);
+}
+.ai-sub-box li {
+  margin-bottom: 4px;
+}
+.ai-tip-p {
+  font-size: 0.83rem;
+  color: var(--maroon);
+  font-weight: 600;
+  margin-top: 10px;
+}
