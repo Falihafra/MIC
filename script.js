@@ -2,13 +2,11 @@ document.addEventListener("DOMContentLoaded", () => {
   initNavbar();
 
   const page = document.body.dataset.page;
-  if (page === "home") initHomePage();
   if (page === "studio") initStudioPage();
   if (page === "mitra") initMitraPage();
   if (page === "lacak") initLacakPage();
 });
 
-/* ---------- HELPERS ---------- */
 function formatRupiah(num) {
   return "Rp" + Number(num || 0).toLocaleString("id-ID");
 }
@@ -17,327 +15,377 @@ function initNavbar() {
   const toggle = document.getElementById("navToggle");
   const links = document.getElementById("navLinks");
   if (toggle && links) {
-    toggle.addEventListener("click", () => {
-      links.classList.toggle("open");
-    });
+    toggle.addEventListener("click", () => links.classList.toggle("open"));
   }
 }
 
-/* ---------- 1. BERANDA (index.html) ---------- */
-function initHomePage() {
-  const toggleGroup = document.getElementById("heroToggle");
-  const afterDetails = document.getElementById("heroAfterDetails");
-  const caption = document.getElementById("heroCaption");
-  if (!toggleGroup) return;
+/* Kompres gambar sebelum dikirim ke API atau disimpan sebagai thumbnail agar cepat & tidak error batas ukuran */
+function compressImage(fileOrDataUrl, maxWidth = 1024, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxWidth / img.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL("image/jpeg", quality);
+      resolve({
+        dataUrl,
+        base64: dataUrl.split(",")[1],
+        mimeType: "image/jpeg"
+      });
+    };
+    img.onerror = reject;
 
-  toggleGroup.addEventListener("click", (e) => {
-    const btn = e.target.closest(".toggle-btn");
-    if (!btn) return;
-
-    toggleGroup.querySelectorAll(".toggle-btn").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-
-    if (btn.dataset.state === "before") {
-      afterDetails.classList.add("hidden");
-      caption.innerHTML =
-        "<strong>Kemeja Denim Kebesaran (Baju Lama)</strong><p>Pakaian lama menumpuk di lemari karena potongannya terasa kebesaran dan membosankan.</p>";
+    if (typeof fileOrDataUrl === "string") {
+      img.src = fileOrDataUrl;
     } else {
-      afterDetails.classList.remove("hidden");
-      caption.innerHTML =
-        "<strong>Cropped Denim Outer + Perca Batik Malangan &amp; Tenun</strong><p>Kemeja denim kebesaran dirombak menjadi outer potongan crop dengan kerah tenun dan panel perca batik perajin lokal.</p>";
+      const reader = new FileReader();
+      reader.onload = (e) => (img.src = e.target.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(fileOrDataUrl);
     }
   });
 }
 
-/* ---------- 2. AI REDESIGN STUDIO (studio.html) ---------- */
-const SILHOUETTE_PATHS = {
-  cropped: "M95 55 L130 40 Q160 55 190 40 L225 55 L275 110 L245 142 L222 120 L222 215 L98 215 L98 120 L75 142 L45 110 Z",
-  surjan: "M95 55 L130 40 L160 65 L190 40 L225 55 L275 110 L245 142 L222 120 L222 238 L98 238 L98 120 L75 142 L45 110 Z",
-  vest: "M108 52 L134 40 Q160 56 186 40 L212 52 L224 115 L224 235 L96 235 L96 115 Z",
-  tote: "M98 95 L222 95 L232 248 L88 248 Z"
-};
-
+/* ---------- 1. AI STUDIO (studio.html) ---------- */
 function initStudioPage() {
   const state = {
-    itemName: "Kemeja Denim Kebesaran",
     basePrice: 55000,
-    garmentColor: "#1E324A",
-    styleLabel: "Boxy Cropped Outer",
-    shapeKey: "cropped",
-    stylePrice: 15000,
-    wastraType: "pocket",
-    wastraLabel: "Saku Perca Batik Malangan",
-    wastraPrice: 18000,
-    hasUploadedPhoto: false,
+    style: "Bebas sesuai perintah",
+    stylePrice: 0,
+    addons: [], // Array of { name, price, isCustom }
+    originalDataUrl: null,
     imageBase64: null,
     imageMimeType: null,
-    note: "",
-    aiResult: null
+    generatedImageUrl: null,
+    tailorNote: ""
   };
 
   const uploadBox = document.getElementById("uploadBox");
   const photoUpload = document.getElementById("photoUpload");
-  const uploadFileName = document.getElementById("uploadFileName");
-  const uploadedImgPreview = document.getElementById("uploadedImgPreview");
-  const studioGarmentSvg = document.getElementById("studioGarmentSvg");
-  const photoOverlayChips = document.getElementById("photoOverlayChips");
-  const redesignSelect = document.getElementById("redesignStyle");
+  const uploadTitle = document.getElementById("uploadTitle");
+  const uploadSub = document.getElementById("uploadSub");
+  const clearPhotoBtn = document.getElementById("clearPhotoBtn");
+  const designPrompt = document.getElementById("designPrompt");
+  const customAddonInput = document.getElementById("customAddonInput");
+  const addCustomAddonBtn = document.getElementById("addCustomAddonBtn");
+  const activeAddonsList = document.getElementById("activeAddonsList");
 
-  // Support query param ?style=surjan from homepage
-  const params = new URLSearchParams(window.location.search);
-  if (params.get("style") === "surjan") {
-    redesignSelect.selectedIndex = 1;
-    state.styleLabel = redesignSelect.value;
-    state.shapeKey = "surjan";
-    state.stylePrice = 25000;
-  }
+  const stagePlaceholder = document.getElementById("stagePlaceholder");
+  const stageLoading = document.getElementById("stageLoading");
+  const resultImage = document.getElementById("resultImage");
+  const viewSwitch = document.getElementById("viewSwitch");
+  const aiErrorBox = document.getElementById("aiErrorBox");
+  const aiResultMeta = document.getElementById("aiResultMeta");
+  const aiTailorNote = document.getElementById("aiTailorNote");
+  const downloadImgBtn = document.getElementById("downloadImgBtn");
+  const generateAiBtn = document.getElementById("generateAiBtn");
 
-  // Upload foto baju lama
+  // Upload foto baju lama (dengan kompresi otomatis)
   uploadBox.addEventListener("click", () => photoUpload.click());
-  photoUpload.addEventListener("change", (e) => {
+  photoUpload.addEventListener("change", async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    uploadFileName.textContent = `Foto siap dianalisis AI: ${file.name}`;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const dataUrl = ev.target.result;
-      uploadedImgPreview.src = dataUrl;
-      uploadedImgPreview.classList.remove("hidden");
-      studioGarmentSvg.classList.add("hidden");
-      photoOverlayChips.classList.remove("hidden");
+    try {
+      const compressed = await compressImage(file, 1024, 0.82);
+      state.originalDataUrl = compressed.dataUrl;
+      state.imageBase64 = compressed.base64;
+      state.imageMimeType = compressed.mimeType;
 
-      state.hasUploadedPhoto = true;
-      state.imageMimeType = file.type || "image/jpeg";
-      state.imageBase64 = dataUrl.split(",")[1];
-      state.itemName = `Foto Baju (${file.name.slice(0, 18)})`;
-      renderStudio();
-    };
-    reader.readAsDataURL(file);
+      uploadTitle.textContent = `Foto dipilih: ${file.name}`;
+      uploadSub.textContent = "Klik lagi jika ingin mengganti foto";
+      clearPhotoBtn.classList.remove("hidden");
+
+      if (!state.generatedImageUrl) {
+        stagePlaceholder.classList.add("hidden");
+        resultImage.src = state.originalDataUrl;
+        resultImage.classList.remove("hidden");
+      }
+    } catch {
+      alert("Gagal membaca file gambar. Coba gunakan file JPG atau PNG.");
+    }
   });
 
-  // Preset baju lama
-  document.getElementById("upcyclePresetList").addEventListener("click", (e) => {
-    const chip = e.target.closest(".chip");
-    if (!chip) return;
-    document.querySelectorAll("#upcyclePresetList .chip").forEach((c) => c.classList.remove("active"));
-    chip.classList.add("active");
-    state.hasUploadedPhoto = false;
+  clearPhotoBtn.addEventListener("click", () => {
+    state.originalDataUrl = null;
     state.imageBase64 = null;
     state.imageMimeType = null;
-    uploadedImgPreview.classList.add("hidden");
-    studioGarmentSvg.classList.remove("hidden");
-    photoOverlayChips.classList.add("hidden");
-    state.itemName = chip.dataset.item;
-    state.basePrice = Number(chip.dataset.base);
-    state.garmentColor = chip.dataset.color;
-    renderStudio();
+    photoUpload.value = "";
+    uploadTitle.textContent = "Klik untuk unggah foto bajumu";
+    uploadSub.textContent = "Boleh dilewati jika ingin membuat desain langsung dari teks";
+    clearPhotoBtn.classList.add("hidden");
+    viewSwitch.classList.add("hidden");
+
+    if (!state.generatedImageUrl) {
+      resultImage.classList.add("hidden");
+      stagePlaceholder.classList.remove("hidden");
+    }
   });
 
-  // Siluet Redesign
-  redesignSelect.addEventListener("change", (e) => {
-    const opt = e.target.selectedOptions[0];
-    state.styleLabel = e.target.value;
-    state.shapeKey = opt.dataset.shape || "cropped";
-    state.stylePrice = Number(opt.dataset.price);
-    renderStudio();
+  // Tombol ide cepat prompt
+  document.querySelectorAll(".hint-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      designPrompt.value = btn.dataset.prompt;
+      designPrompt.focus();
+    });
   });
 
-  // Add-on Perca Wastra Lokal
-  document.getElementById("wastraOptions").addEventListener("change", (e) => {
-    if (e.target.name !== "wastra") return;
-    document.querySelectorAll("#wastraOptions .radio-card").forEach((c) => c.classList.remove("active"));
-    e.target.closest(".radio-card").classList.add("active");
-    state.wastraType = e.target.value;
-    state.wastraLabel = e.target.dataset.label;
-    state.wastraPrice = Number(e.target.dataset.price);
-    renderStudio();
+  // Pilihan gaya potongan
+  document.getElementById("styleChips").addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    document.querySelectorAll("#styleChips .chip").forEach((c) => c.classList.remove("active"));
+    chip.classList.add("active");
+    state.style = chip.dataset.style;
+    state.stylePrice = Number(chip.dataset.price);
+    renderPricing();
   });
 
-  document.getElementById("customNote").addEventListener("input", (e) => {
-    state.note = e.target.value.trim();
+  // Pilihan add-on preset (multi-select, opsional)
+  document.getElementById("addonPresetChips").addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    const name = chip.dataset.addon;
+    const price = Number(chip.dataset.price);
+    const existsIdx = state.addons.findIndex((a) => a.name === name);
+
+    if (existsIdx >= 0) {
+      state.addons.splice(existsIdx, 1);
+      chip.classList.remove("active");
+    } else {
+      state.addons.push({ name, price, isCustom: false });
+      chip.classList.add("active");
+    }
+    renderAddonsAndPrice();
   });
 
-  // Panggilan Real AI ke /api/generate
-  const generateBtn = document.getElementById("generateAiBtn");
-  const canvasStage = document.getElementById("canvasStage");
-  const aiStatusText = document.getElementById("aiStatusText");
+  // Tambah add-on bebas ketikan pengguna
+  function addCustomAddon() {
+    const val = customAddonInput.value.trim();
+    if (!val) return;
+    if (!state.addons.some((a) => a.name.toLowerCase() === val.toLowerCase())) {
+      state.addons.push({ name: val, price: 15000, isCustom: true });
+    }
+    customAddonInput.value = "";
+    renderAddonsAndPrice();
+  }
 
-  generateBtn.addEventListener("click", async () => {
-    canvasStage.classList.add("scanning");
-    aiStatusText.textContent = "AI sedang merancang pola & analisis kain...";
-    generateBtn.disabled = true;
-    generateBtn.textContent = "Memproses Redesign AI...";
+  addCustomAddonBtn.addEventListener("click", addCustomAddon);
+  customAddonInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      addCustomAddon();
+    }
+  });
+
+  activeAddonsList.addEventListener("click", (e) => {
+    const removeBtn = e.target.closest("button[data-remove]");
+    if (!removeBtn) return;
+    const name = removeBtn.dataset.remove;
+    state.addons = state.addons.filter((a) => a.name !== name);
+
+    // Sinkronkan status active pada chip preset jika cocok
+    document.querySelectorAll("#addonPresetChips .chip").forEach((c) => {
+      if (c.dataset.addon === name) c.classList.remove("active");
+    });
+    renderAddonsAndPrice();
+  });
+
+  function renderAddonsAndPrice() {
+    if (state.addons.length === 0) {
+      activeAddonsList.classList.add("hidden");
+      activeAddonsList.innerHTML = "";
+    } else {
+      activeAddonsList.classList.remove("hidden");
+      activeAddonsList.innerHTML = state.addons
+        .map(
+          (a) => `
+          <span class="addon-pill">
+            ${a.name}
+            <button type="button" data-remove="${a.name}" title="Hapus">✕</button>
+          </span>`
+        )
+        .join("");
+    }
+    renderPricing();
+  }
+
+  function calculateTotals() {
+    const addonTotal = state.addons.reduce((sum, a) => sum + a.price, 0);
+    const subtotal = state.basePrice + state.stylePrice + addonTotal;
+    const fee = Math.round(subtotal * 0.1);
+    return { addonTotal, subtotal, fee, total: subtotal + fee };
+  }
+
+  function renderPricing() {
+    const { addonTotal, fee, total } = calculateTotals();
+    document.getElementById("priceBaseVal").textContent = formatRupiah(state.basePrice);
+    document.getElementById("priceStyleVal").textContent = formatRupiah(state.stylePrice);
+    document.getElementById("priceAddonLabel").textContent = `Add-On Tambahan (${state.addons.length})`;
+    document.getElementById("priceAddonVal").textContent = formatRupiah(addonTotal);
+    document.getElementById("priceFeeVal").textContent = formatRupiah(fee);
+    document.getElementById("priceTotalVal").textContent = formatRupiah(total);
+  }
+
+  // Switch tampilan Hasil AI vs Foto Asli
+  viewSwitch.addEventListener("click", (e) => {
+    const btn = e.target.closest(".switch-btn");
+    if (!btn) return;
+    viewSwitch.querySelectorAll(".switch-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    resultImage.src = btn.dataset.view === "original" ? state.originalDataUrl : state.generatedImageUrl;
+  });
+
+  // Panggil Backend /api/generate untuk membuat gambar desain nyata
+  generateAiBtn.addEventListener("click", async () => {
+    const promptText = designPrompt.value.trim();
+    if (!promptText && !state.imageBase64) {
+      aiErrorBox.textContent = "Tulis dulu perintah desain yang kamu mau atau unggah foto bajumu.";
+      aiErrorBox.classList.remove("hidden");
+      designPrompt.focus();
+      return;
+    }
+
+    aiErrorBox.classList.add("hidden");
+    stagePlaceholder.classList.add("hidden");
+    resultImage.classList.add("hidden");
+    stageLoading.classList.remove("hidden");
+    generateAiBtn.disabled = true;
+    generateAiBtn.textContent = "Sedang Membuat Gambar...";
 
     try {
       const response = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          itemName: state.itemName,
-          garmentColor: state.garmentColor,
-          styleLabel: state.styleLabel,
-          wastraLabel: state.wastraLabel,
-          note: state.note,
+          prompt: promptText,
+          style: state.style,
+          addons: state.addons.map((a) => a.name),
           imageBase64: state.imageBase64,
           imageMimeType: state.imageMimeType
         })
       });
 
       const data = await response.json();
-      if (!response.ok || !data.success) {
-        throw new Error(data.error || "Gagal terhubung ke server AI");
+      if (!response.ok || !data.success || !data.imageDataUrl) {
+        throw new Error(data.error || "Gagal menghasilkan gambar dari AI.");
       }
 
-      state.aiResult = data.result;
-      displayAiResult(data.result, "Gemini Vision AI");
-      aiStatusText.textContent = "✓ Rancangan AI Siap";
+      state.generatedImageUrl = data.imageDataUrl;
+      state.tailorNote = data.tailorNote || "";
+
+      resultImage.src = state.generatedImageUrl;
+      resultImage.classList.remove("hidden");
+
+      aiTailorNote.textContent = state.tailorNote;
+      downloadImgBtn.href = state.generatedImageUrl;
+      aiResultMeta.classList.remove("hidden");
+
+      if (state.originalDataUrl) {
+        viewSwitch.classList.remove("hidden");
+        viewSwitch.querySelectorAll(".switch-btn").forEach((b) =>
+          b.classList.toggle("active", b.dataset.view === "ai")
+        );
+      }
     } catch (err) {
-      const fallbackResult = {
-        garmentAnalysis: `Serat kain pada ${state.itemName} sangat ideal dibongkar dan dibentuk ulang menjadi ${state.styleLabel} karena strukturnya kokoh menahan sambungan patchwork.`,
-        tailorSteps: [
-          `Bongkar jahitan sisi dan bentuk pola ${state.styleLabel} dengan kampuh 1,5 cm.`,
-          state.wastraType !== "none"
-            ? `Potong limbah perca wastra (${state.wastraLabel}) sesuai pola dan jahit tindas ganda agar menyatu rapi.`
-            : "Rapikan bagian kelim bawah dengan obras padat dan setik jarum tunggal.",
-          "Pasang label kain 'Dirumat Oleh...' di bagian dalam kerah dan kemas dalam kantong perca."
-        ],
-        localWisdomStory:
-          "Menghidupkan filosofi Ngrumat sekaligus menyerap perca sisa produksi perajin Batik Malangan & Tenun lokal.",
-        ecoImpact: "Menyelamatkan ±0,75 kg limbah tekstil & menghemat ±2.100 liter air bersih.",
-        extraSvgElements: ""
-      };
-      state.aiResult = fallbackResult;
-      displayAiResult(fallbackResult, "Mode Offline Fallback");
-      aiStatusText.textContent = "✓ Panduan Jahit Siap";
-      console.warn("Info AI:", err.message);
+      aiErrorBox.textContent = err.message;
+      aiErrorBox.classList.remove("hidden");
+      if (state.generatedImageUrl) {
+        resultImage.src = state.generatedImageUrl;
+        resultImage.classList.remove("hidden");
+      } else if (state.originalDataUrl) {
+        resultImage.src = state.originalDataUrl;
+        resultImage.classList.remove("hidden");
+      } else {
+        stagePlaceholder.classList.remove("hidden");
+      }
     } finally {
-      canvasStage.classList.remove("scanning");
-      generateBtn.disabled = false;
-      generateBtn.textContent = "✦ Generate Redesign AI & Panduan Jahit";
-      renderStudio();
+      stageLoading.classList.add("hidden");
+      generateAiBtn.disabled = false;
+      generateAiBtn.textContent = "✦ Generate Gambar Desain AI";
     }
   });
 
-  function displayAiResult(res, engineLabel) {
-    const card = document.getElementById("aiResultCard");
-    card.classList.remove("hidden");
-    document.getElementById("aiEngineBadge").textContent = engineLabel;
-    document.getElementById("aiAnalysisText").textContent = res.garmentAnalysis || "";
-    document.getElementById("aiWisdomStory").textContent = "❖ " + (res.localWisdomStory || "");
-    document.getElementById("aiEcoImpactTag").textContent = "🌱 " + (res.ecoImpact || "");
+  // Simpan rancangan (termasuk thumbnail kecil) dan lanjut ke halaman Mitra
+  document.getElementById("proceedToMitraBtn").addEventListener("click", async () => {
+    const { total } = calculateTotals();
+    let thumbDataUrl = null;
 
-    const stepsList = document.getElementById("aiTailorStepsList");
-    stepsList.innerHTML = (res.tailorSteps || []).map((step) => `<li>${step}</li>`).join("");
-
-    const customLayer = document.getElementById("aiCustomLayer");
-    if (customLayer) {
-      customLayer.innerHTML = res.extraSvgElements || "";
+    const sourceImg = state.generatedImageUrl || state.originalDataUrl;
+    if (sourceImg) {
+      try {
+        const small = await compressImage(sourceImg, 320, 0.7);
+        thumbDataUrl = small.dataUrl;
+      } catch {
+        thumbDataUrl = null;
+      }
     }
-  }
-
-  document.getElementById("proceedToMitraBtn").addEventListener("click", () => {
-    const subtotal = state.basePrice + state.stylePrice + state.wastraPrice;
-    const fee = Math.round(subtotal * 0.1);
-    const total = subtotal + fee;
 
     const draft = {
-      ...state,
-      imageBase64: null,
-      subtotal,
-      fee,
+      prompt: designPrompt.value.trim() || "Redesign sesuai foto & pilihan gaya",
+      style: state.style,
+      addons: state.addons.map((a) => a.name),
+      tailorNote: state.tailorNote,
+      thumbDataUrl,
       total
     };
-    localStorage.setItem("bajuku_draft_order", JSON.stringify(draft));
+
+    try {
+      localStorage.setItem("bajuku_draft_order", JSON.stringify(draft));
+    } catch {
+      draft.thumbDataUrl = null;
+      localStorage.setItem("bajuku_draft_order", JSON.stringify(draft));
+    }
     window.location.href = "mitra.html";
   });
 
-  function renderStudio() {
-    document.getElementById("previewShapeBadge").textContent = `Siluet: ${state.styleLabel}`;
-
-    const svgBody = document.getElementById("svgBody");
-    svgBody.setAttribute("d", SILHOUETTE_PATHS[state.shapeKey] || SILHOUETTE_PATHS.cropped);
-    svgBody.setAttribute("fill", state.garmentColor);
-
-    // Shape-specific visual cues
-    document.getElementById("svgToteHandles").classList.toggle("hidden", state.shapeKey !== "tote");
-    document.getElementById("svgSurjanWrap").classList.toggle("hidden", state.shapeKey !== "surjan");
-    document.getElementById("svgCroppedHem").classList.toggle("hidden", state.shapeKey !== "cropped");
-
-    // Wastra overlays
-    document.getElementById("svgWastraPocket").classList.toggle("hidden", state.wastraType !== "pocket");
-    document.getElementById("svgWastraCollar").classList.toggle("hidden", state.wastraType !== "collar" || state.shapeKey === "tote");
-    document.getElementById("svgWastraPanel").classList.toggle("hidden", state.wastraType !== "panel");
-    document.getElementById("svgWastraElbow").classList.toggle("hidden", state.wastraType !== "elbow" || state.shapeKey === "vest" || state.shapeKey === "tote");
-
-    if (state.hasUploadedPhoto) {
-      photoOverlayChips.innerHTML = `
-        <span>${state.styleLabel}</span>
-        <span>${state.wastraLabel}</span>
-      `;
-    }
-
-    document.getElementById("techpackList").innerHTML = `
-      <li><strong>Baju Lama Asal:</strong> ${state.itemName}</li>
-      <li><strong>Siluet Redesign:</strong> ${state.styleLabel}</li>
-      <li><strong>Perca Wastra Lokal:</strong> ${state.wastraLabel}</li>
-      <li><strong>Kemasan:</strong> Kantong Perca Reusable + Label "Dirumat Oleh..."</li>
-    `;
-
-    const subtotal = state.basePrice + state.stylePrice + state.wastraPrice;
-    const fee = Math.round(subtotal * 0.1);
-    const total = subtotal + fee;
-
-    document.getElementById("priceBaseVal").textContent = formatRupiah(state.basePrice);
-    document.getElementById("priceStyleVal").textContent = formatRupiah(state.stylePrice);
-    document.getElementById("priceWastraVal").textContent = formatRupiah(state.wastraPrice);
-    document.getElementById("priceFeeVal").textContent = formatRupiah(fee);
-    document.getElementById("priceTotalVal").textContent = formatRupiah(total);
-  }
-
-  renderStudio();
+  renderPricing();
 }
 
-/* ---------- 3. MAKER LOKAL MALANG (mitra.html) ---------- */
+/* ---------- 2. MITRA JAHIT LOKAL (mitra.html) ---------- */
 const MITRA_DATA = [
   {
     id: "m1",
-    name: "Atelier Ngrumat Bu Sari",
+    name: "Rumah Jahit Bu Sari",
     area: "Kec. Klojen · 1,2 km",
     rating: "4.9",
     estimate: "3–4 Hari Kerja",
-    categories: ["denim", "wastra"],
-    tags: ["Spesialis Upcycle Denim", "Perca Batik Malangan"],
-    desc: "14 tahun pengalaman merombak kemeja & jaket lama dengan sambungan perca Batik Malangan yang rapi dan kuat."
+    categories: ["denim", "casual"],
+    tags: ["Redesign Denim", "Potongan Crop & Outer"],
+    desc: "Berpengalaman 14 tahun merombak jaket, kemeja, dan celana denim menjadi siluet kasual modern."
   },
   {
     id: "m2",
-    name: "Rumah Wastra & Perca Karya",
-    area: "Kec. Blimbing · 2,1 km",
+    name: "Atelier Jahit Karya Malang",
+    area: "Kec. Lowokwaru · 1,6 km",
     rating: "4.9",
-    estimate: "3–5 Hari Kerja",
-    categories: ["wastra", "nusantara"],
-    tags: ["Zero-Waste Wastra", "Tenun & Batik Perca"],
-    desc: "Bermitra langsung dengan perajin batik Malang untuk mengolah limbah potongan wastra menjadi panel pakaian modern."
+    estimate: "3–4 Hari Kerja",
+    categories: ["casual", "lokal"],
+    tags: ["Redesign Bebas", "Aksen Batik & Tenun"],
+    desc: "Menerima berbagai model permak modern, penambahan saku cargo, hingga kombinasi kain lokal sesuai permintaan."
   },
   {
     id: "m3",
-    name: "Jahit Nusantara Kontemporer",
-    area: "Kec. Lowokwaru · 1,7 km",
+    name: "Studio Permak & Custom Blimbing",
+    area: "Kec. Blimbing · 2,3 km",
     rating: "4.8",
-    estimate: "4–5 Hari Kerja",
-    categories: ["nusantara", "wastra"],
-    tags: ["Siluet Surjan & Kebaya Modern", "Cropped Outer"],
-    desc: "Spesialis pola outer kontemporer beraksen kerah surjan/kutubaru yang kasual dipakai anak muda."
+    estimate: "2–4 Hari Kerja",
+    categories: ["casual", "denim"],
+    tags: ["Outerwear & Rompi", "Ganti Resleting & Detail"],
+    desc: "Pengerjaan cepat dan presisi untuk rompi, outer harian, serta perbaikan detail kancing dan resleting."
   },
   {
     id: "m4",
-    name: "Kriya Jahit & Tas Perca Sukun",
+    name: "Jahit & Kriya Kain Sukun",
     area: "Kec. Sukun · 2,9 km",
     rating: "4.8",
-    estimate: "3–4 Hari Kerja",
-    categories: ["denim", "wastra"],
-    tags: ["Upcycled Tote Bag", "Patchwork Jeans"],
-    desc: "Mengubah celana jeans dan jaket tebal menjadi utility vest maupun tas jinjing harian berlapis kain perca."
+    estimate: "3–5 Hari Kerja",
+    categories: ["denim", "lokal"],
+    tags: ["Tas Tote Upcycle", "Patchwork & Kombinasi Kain"],
+    desc: "Spesialis mengubah pakaian bahan tebal menjadi tas jinjing, patchwork, dan kombinasi kain tekstil."
   }
 ];
 
@@ -354,10 +402,16 @@ function initMitraPage() {
 
   if (savedDraft) {
     draftBanner.classList.remove("hidden");
-    document.getElementById("draftSummaryTitle").textContent =
-      `${savedDraft.itemName} → ${savedDraft.styleLabel} (${savedDraft.wastraLabel})`;
+    const addonsText = savedDraft.addons?.length ? ` · Add-on: ${savedDraft.addons.join(", ")}` : "";
+    document.getElementById("draftSummaryTitle").textContent = savedDraft.prompt.slice(0, 70);
     document.getElementById("draftSummaryMeta").textContent =
-      `Estimasi Total (termasuk biaya layanan 10%): ${formatRupiah(savedDraft.total)}`;
+      `Gaya: ${savedDraft.style}${addonsText} · Total: ${formatRupiah(savedDraft.total)}`;
+
+    if (savedDraft.thumbDataUrl) {
+      const thumb = document.getElementById("draftThumb");
+      thumb.src = savedDraft.thumbDataUrl;
+      thumb.classList.remove("hidden");
+    }
   }
 
   function renderMitra(filter) {
@@ -370,24 +424,23 @@ function initMitraPage() {
       .map(
         (m) => `
       <article class="card mitra-card">
-        <div>
-          <div class="mitra-top">
+        <div class="stack-16">
+          <div class="label-row">
             <div>
               <h3>${m.name}</h3>
-              <p class="mitra-meta">${m.area} · Estimasi ${m.estimate}</p>
+              <p class="mitra-meta">${m.area} · ${m.estimate}</p>
             </div>
             <span class="mitra-rating">★ ${m.rating}</span>
           </div>
-          <p class="mt-12" style="color: var(--muted); font-size: 0.9rem;">${m.desc}</p>
-          <div class="mitra-tags mt-12">
+          <p>${m.desc}</p>
+          <div class="chip-wrap">
             ${m.tags.map((t) => `<span class="tag-navy">${t}</span>`).join("")}
           </div>
         </div>
         <button type="button" class="btn btn-maroon btn-full select-mitra-btn" data-id="${m.id}">
-          Dirumat oleh Maker Ini
+          Pilih Penjahit Ini
         </button>
-      </article>
-    `
+      </article>`
       )
       .join("");
   }
@@ -407,7 +460,7 @@ function initMitraPage() {
     document.getElementById("modalMitraName").textContent = selectedMitra.name;
     document.getElementById("modalTotalPrice").textContent = savedDraft
       ? formatRupiah(savedDraft.total)
-      : "Rp96.800 (Estimasi Dasar)";
+      : "Rp60.500 (Estimasi Dasar)";
     modal.classList.remove("hidden");
   });
 
@@ -420,22 +473,28 @@ function initMitraPage() {
     e.preventDefault();
     const orders = JSON.parse(localStorage.getItem("bajuku_orders") || "[]");
     const newOrder = {
-      id: "NGR-" + Math.floor(1000 + Math.random() * 9000),
+      id: "BJK-" + Math.floor(1000 + Math.random() * 9000),
       date: new Date().toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }),
       customer: document.getElementById("custName").value.trim(),
       delivery: document.getElementById("deliveryMethod").value,
       mitra: selectedMitra.name,
       area: selectedMitra.area,
-      item: savedDraft ? savedDraft.itemName : "Kemeja Denim Kebesaran",
+      prompt: savedDraft ? savedDraft.prompt : "Redesign kustom langsung bersama penjahit",
       details: savedDraft
-        ? `${savedDraft.styleLabel} · ${savedDraft.wastraLabel}`
-        : "Boxy Cropped Outer · Saku Perca Batik Malangan",
-      total: savedDraft ? savedDraft.total : 96800,
+        ? `Gaya: ${savedDraft.style}${savedDraft.addons?.length ? " · Add-on: " + savedDraft.addons.join(", ") : ""}`
+        : "Konsultasi langsung dengan penjahit",
+      thumbDataUrl: savedDraft ? savedDraft.thumbDataUrl : null,
+      total: savedDraft ? savedDraft.total : 60500,
       step: 0
     };
 
     orders.unshift(newOrder);
-    localStorage.setItem("bajuku_orders", JSON.stringify(orders));
+    try {
+      localStorage.setItem("bajuku_orders", JSON.stringify(orders));
+    } catch {
+      newOrder.thumbDataUrl = null;
+      localStorage.setItem("bajuku_orders", JSON.stringify(orders));
+    }
     localStorage.removeItem("bajuku_draft_order");
     window.location.href = "lacak.html";
   });
@@ -443,12 +502,12 @@ function initMitraPage() {
   renderMitra("all");
 }
 
-/* ---------- 4. LACAK & CAP NGRUMAT (lacak.html) ---------- */
+/* ---------- 3. LACAK PESANAN (lacak.html) ---------- */
 const STEP_LABELS = [
-  "1. Baju Lama & Tech-Pack Diterima",
-  "2. Bongkar Pola & Pilih Perca Wastra",
-  "3. Proses Jahit Redesign",
-  "4. Pasang Label & Kemas Kantong Perca"
+  "1. Pesanan Diterima",
+  "2. Pemotongan Pola",
+  "3. Proses Penjahitan",
+  "4. Selesai & Siap Kirim"
 ];
 
 function initLacakPage() {
@@ -458,15 +517,16 @@ function initLacakPage() {
   if (orders.length === 0) {
     orders = [
       {
-        id: "NGR-2026",
+        id: "BJK-2026",
         date: "Hari ini",
-        customer: "Aulia (Contoh Demo)",
-        delivery: "Kurir Lokal Malang (Pick-up & Antar Kantong Perca)",
-        mitra: "Atelier Ngrumat Bu Sari",
+        customer: "Aulia (Contoh Pesanan)",
+        delivery: "Kurir Lokal Malang (Jemput & Antar)",
+        mitra: "Rumah Jahit Bu Sari",
         area: "Kec. Klojen",
-        item: "Kemeja Denim Kebesaran",
-        details: "Modern Surjan / Kebaya Cut Outer · Kerah & Lis Tenun Lokal",
-        total: 115500,
+        prompt: "Ubah kemeja denim kebesaran menjadi jaket crop kasual dengan saku cargo",
+        details: "Gaya: Potongan Crop / Boxy · Add-on: Saku Cargo",
+        thumbDataUrl: null,
+        total: 93500,
         step: 1
       }
     ];
@@ -474,9 +534,9 @@ function initLacakPage() {
   }
 
   function updateEcoStats() {
-    const totalPoints = 120 + orders.length * 60;
-    const savedKg = (0.75 + orders.length * 0.75).toFixed(2);
-    const savedWater = 2100 + orders.length * 2100;
+    const totalPoints = 60 + orders.length * 60;
+    const savedKg = (orders.length * 0.75).toFixed(2);
+    const savedWater = orders.length * 2100;
     const pct = Math.min(100, Math.round((totalPoints / 300) * 100));
 
     document.getElementById("ecoPointsDisplay").textContent = `${totalPoints} Poin`;
@@ -487,8 +547,8 @@ function initLacakPage() {
     const remaining = Math.max(0, 300 - totalPoints);
     document.getElementById("ecoRankDisplay").textContent =
       remaining === 0
-        ? "Level: Duta Ngrumat · Voucher Wastra Rp20.000 sudah bisa diklaim!"
-        : `Level: Penggerak Ngrumat · Sisa ${remaining} poin menuju Voucher Wastra Rp20.000`;
+        ? "Selamat! Voucher diskon Rp20.000 sudah bisa diklaim."
+        : `Kumpulkan ${remaining} poin lagi untuk voucher diskon Rp20.000`;
   }
 
   function renderOrders() {
@@ -498,18 +558,18 @@ function initLacakPage() {
         (o, idx) => `
       <article class="card">
         <div class="order-head">
-          <div>
-            <span class="tag-maroon">${o.id}</span>
-            <span class="tag-navy">Zero-Waste Redesign</span>
-            <h3 class="mt-12">${o.item}</h3>
-            <p class="mitra-meta">${o.details}</p>
-            <div class="hangtag-strip">
-              ❖ Label Fisik: "Dirumat oleh ${o.mitra} (${o.area})" · Kemasan Kantong Perca
+          <div class="order-left">
+            ${o.thumbDataUrl ? `<img src="${o.thumbDataUrl}" class="draft-thumb" alt="Desain pesanan" />` : ""}
+            <div>
+              <span class="tag-maroon">${o.id}</span>
+              <h3 style="margin-top:8px;">${o.prompt}</h3>
+              <p class="mitra-meta">${o.details}</p>
+              <p class="mitra-meta">Dijahit oleh: <strong>${o.mitra}</strong> (${o.area}) · ${o.delivery}</p>
             </div>
           </div>
-          <div style="text-align: right;">
-            <small style="color: var(--muted);">${o.date}</small>
-            <div style="font-size: 1.15rem; font-weight: 700; color: var(--maroon);">${formatRupiah(o.total)}</div>
+          <div style="text-align:right; flex-shrink:0;">
+            <small class="mitra-meta">${o.date}</small>
+            <div style="font-size:1.1rem; font-weight:700; color:var(--maroon);">${formatRupiah(o.total)}</div>
           </div>
         </div>
 
@@ -521,13 +581,12 @@ function initLacakPage() {
         </div>
 
         <div class="label-row">
-          <small style="color: var(--muted);">Pemesan: ${o.customer} · ${o.delivery}</small>
+          <small class="mitra-meta">Pemesan: ${o.customer}</small>
           <button type="button" class="btn btn-navy-outline btn-sm advance-step-btn" data-index="${idx}">
-            ${o.step < 3 ? "Simulasikan Progres Berikutnya →" : "✓ Selesai Dirumat (Ulangi Simulasi)"}
+            ${o.step < 3 ? "Simulasikan Tahap Berikutnya →" : "✓ Selesai (Ulangi Simulasi)"}
           </button>
         </div>
-      </article>
-    `
+      </article>`
       )
       .join("");
   }

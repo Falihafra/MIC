@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lacak &amp; Cap Ngrumat — bajuku.co</title>
+  <title>Lacak Pesanan — bajuku.co</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
@@ -13,15 +13,14 @@
   <header class="navbar">
     <div class="container nav-inner">
       <a href="index.html" class="brand">
-        <span class="brand-dot"></span>
-        bajuku<span>.co</span>
+        <span class="brand-dot"></span>bajuku<span>.co</span>
       </a>
       <button class="nav-toggle" id="navToggle" aria-label="Buka Menu">☰</button>
       <nav class="nav-links" id="navLinks">
         <a href="index.html">Beranda</a>
-        <a href="studio.html">AI Redesign</a>
-        <a href="mitra.html">Maker Lokal</a>
-        <a href="lacak.html" class="active">Lacak &amp; Ngrumat</a>
+        <a href="studio.html">AI Studio</a>
+        <a href="mitra.html">Mitra Jahit</a>
+        <a href="lacak.html" class="active">Lacak Pesanan</a>
         <a href="studio.html" class="btn btn-maroon btn-sm">Redesign Baru</a>
       </nav>
     </div>
@@ -29,56 +28,50 @@
 
   <main class="section">
     <div class="container">
-      <div class="page-banner">
-        <span class="pill-badge">Transparansi Progres &amp; Lencana Cap Ngrumat</span>
-        <h1>Lacak Jahitan &amp; Jejak Dampak Ngrumat</h1>
-        <p>Pantau pengerjaan bajumu di penjahit lokal Malang sekaligus lihat kontribusimu dalam menyelamatkan limbah tekstil &amp; perca wastra.</p>
+      <div class="page-head">
+        <h1>Lacak Pesanan &amp; Eco-Reward</h1>
+        <p>Pantau pengerjaan bajumu di mitra penjahit dan lihat dampak lingkungan dari pakaian yang kamu rancang ulang.</p>
       </div>
 
-      <!-- Cap Ngrumat Eco-Reward Dashboard -->
-      <section class="eco-grid">
-        <div class="card eco-highlight">
-          <span class="tag-cream">Lencana Cap Batik · Filosofi Ngrumat</span>
-          <h2 id="ecoPointsDisplay">180 Poin</h2>
-          <p id="ecoRankDisplay">Level: Penggerak Ngrumat · Sisa 120 poin menuju Voucher Wastra Rp20.000</p>
+      <!-- Ringkasan Eco-Reward Simpel -->
+      <section class="eco-grid mb-32">
+        <div class="card eco-card-main">
+          <small>Poin Eco-Reward Kamu</small>
+          <h2 id="ecoPointsDisplay">120 Poin</h2>
+          <p id="ecoRankDisplay">Kumpulkan 180 poin lagi untuk voucher diskon Rp20.000</p>
           <div class="progress-bar">
-            <div class="progress-fill" id="ecoProgressFill" style="width: 60%;"></div>
+            <div class="progress-fill" id="ecoProgressFill" style="width: 40%;"></div>
           </div>
         </div>
         <div class="card eco-metric">
           <small>Limbah Tekstil Dicegah</small>
-          <strong id="ecoKgDisplay">1.4 kg</strong>
-          <span>Baju lama &amp; perca wastra terselamatkan</span>
+          <strong id="ecoKgDisplay">0.8 kg</strong>
         </div>
         <div class="card eco-metric">
           <small>Estimasi Air Dihemat</small>
-          <strong id="ecoWaterDisplay">3.800 L</strong>
-          <span>Dibanding membeli pakaian baru</span>
+          <strong id="ecoWaterDisplay">2.100 L</strong>
         </div>
       </section>
 
-      <!-- Order Tracking List -->
-      <section class="mt-32">
-        <div class="label-row mb-16">
-          <h2>Daftar Pakaian yang Sedang Dirumat</h2>
-          <a href="studio.html" class="btn btn-navy-outline btn-sm">+ Redesign Baju Lain</a>
-        </div>
-        <div id="ordersContainer" class="orders-stack"></div>
-      </section>
+      <!-- Daftar Pesanan -->
+      <div class="label-row mb-16">
+        <h2>Pesanan Aktif</h2>
+        <a href="studio.html" class="btn btn-navy-outline btn-sm">+ Desain Baru</a>
+      </div>
+      <div id="ordersContainer" class="stack-20"></div>
     </div>
   </main>
 
   <footer class="footer">
     <div class="container footer-inner">
-      <div>
-        <a href="index.html" class="brand brand-light"><span class="brand-dot"></span>bajuku<span>.co</span></a>
-        <p>Ekosistem AI Fashion Redesign &amp; Pemberdayaan Penjahit serta Perajin Wastra Lokal.</p>
-      </div>
+      <a href="index.html" class="brand brand-light">
+        <span class="brand-dot"></span>bajuku<span>.co</span>
+      </a>
       <div class="footer-links">
         <a href="index.html">Beranda</a>
-        <a href="studio.html">AI Redesign</a>
-        <a href="mitra.html">Maker Lokal</a>
-        <a href="lacak.html">Lacak &amp; Ngrumat</a>
+        <a href="studio.html">AI Studio</a>
+        <a href="mitra.html">Mitra Jahit</a>
+        <a href="lacak.html">Lacak Pesanan</a>
       </div>
     </div>
   </footer>

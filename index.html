@@ -3,221 +3,117 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>bajuku.co — Ngrumat Pakaianmu dengan AI &amp; Wastra Lokal</title>
+  <title>bajuku.co — Redesign Pakaian Lama dengan AI &amp; Penjahit Lokal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
 </head>
 <body data-page="home">
-  <!-- Navbar -->
   <header class="navbar">
     <div class="container nav-inner">
       <a href="index.html" class="brand">
-        <span class="brand-dot"></span>
-        bajuku<span>.co</span>
+        <span class="brand-dot"></span>bajuku<span>.co</span>
       </a>
       <button class="nav-toggle" id="navToggle" aria-label="Buka Menu">☰</button>
       <nav class="nav-links" id="navLinks">
         <a href="index.html" class="active">Beranda</a>
-        <a href="studio.html">AI Redesign</a>
-        <a href="mitra.html">Maker Lokal</a>
-        <a href="lacak.html">Lacak &amp; Ngrumat</a>
+        <a href="studio.html">AI Studio</a>
+        <a href="mitra.html">Mitra Jahit</a>
+        <a href="lacak.html">Lacak Pesanan</a>
         <a href="studio.html" class="btn btn-maroon btn-sm">Mulai Redesign</a>
       </nav>
     </div>
   </header>
 
-  <!-- Hero Section -->
-  <section class="hero">
-    <div class="container hero-grid">
-      <div class="hero-copy">
-        <span class="pill-badge">Filosofi Ngrumat · AI Fashion Redesign &amp; Wastra Lokal</span>
-        <h1>Jangan Buang Baju Lamamu—Rancang Ulang dengan <span>Sentuhan Wastra.</span></h1>
-        <p>
-          Platform <strong>AI Fashion Redesign</strong> yang mengubah pakaian lama di lemarimu menjadi
-          siluet baru kekinian berpadu <strong>limbah perca Batik Malangan &amp; Tenun lokal</strong>,
-          dijahit langsung oleh penjahit UMKM Malang.
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-simple">
+        <span class="pill-badge">AI Fashion Redesign · Penjahit Lokal Malang</span>
+        <h1>Ubah Baju Lamamu Jadi Desain Baru <span>Sesuai Maumu.</span></h1>
+        <p class="hero-lead">
+          Unggah foto baju atau tulis ide desainmu, lihat hasil gambarnya langsung lewat AI,
+          lalu jahitkan ke penjahit lokal terdekat dengan harga transparan.
         </p>
         <div class="hero-actions">
-          <a href="studio.html" class="btn btn-maroon">Redesign Bajuku Sekarang</a>
-          <a href="mitra.html" class="btn btn-navy-outline">Kenali Maker Lokal</a>
+          <a href="studio.html" class="btn btn-maroon">Coba AI Studio</a>
+          <a href="mitra.html" class="btn btn-navy-outline">Lihat Mitra Jahit</a>
         </div>
-        <div class="hero-stats">
-          <div>
-            <strong>Ngrumat</strong>
-            <span>Filosofi Merawat &amp; Memuliakan</span>
+      </div>
+    </section>
+
+    <!-- 3 Nilai Utama -->
+    <section class="section section-soft">
+      <div class="container">
+        <div class="section-head">
+          <h2>Simpel, Bebas Berkreasi, dan Lebih Ramah Lingkungan</h2>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <span class="step-tag">01</span>
+            <h3>Bebas Tentukan Desain</h3>
+            <p>
+              Tulis perintah desain apa saja—mulai dari jaket crop minimalis, tambahan saku,
+              hingga aksen kain lokal jika kamu mau. AI langsung membuatkan gambarnya.
+            </p>
+          </article>
+
+          <article class="card">
+            <span class="step-tag">02</span>
+            <h3>Dijahit Penjahit Lokal</h3>
+            <p>
+              Hasil gambar dan detail tambahan langsung diteruskan ke mitra penjahit UMKM di
+              Kota Malang agar bentuk aslinya sesuai ekspektasi.
+            </p>
+          </article>
+
+          <article class="card">
+            <span class="step-tag">03</span>
+            <h3>Kurangi Limbah Pakaian</h3>
+            <p>
+              Memperpanjang usia pakai baju lama tanpa harus beli baru. Setiap pesanan juga
+              mengumpulkan poin Eco-Reward yang bisa ditukar diskon.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cara Kerja Singkat -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Cara Kerja</h2>
+        </div>
+        <div class="steps-row">
+          <div class="simple-step">
+            <strong>1. Unggah / Tulis Ide</strong>
+            <p>Masukkan foto baju lama (opsional) dan ketik perubahan yang kamu inginkan.</p>
           </div>
-          <div>
-            <strong>Zero-Waste</strong>
-            <span>Perca Batik &amp; Tenun Perajin</span>
+          <div class="simple-step">
+            <strong>2. Generate Gambar AI</strong>
+            <p>AI menampilkan gambar hasil redesign sesuai perintah dan add-on pilihanmu.</p>
           </div>
-          <div>
-            <strong>1.160+</strong>
-            <span>Potensi Penjahit UMKM Malang</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Interactive Before / After Card -->
-      <div class="hero-showcase card">
-        <div class="showcase-header">
-          <span class="tag-navy">Transformasi Redesign AI</span>
-          <div class="toggle-group" id="heroToggle">
-            <button type="button" class="toggle-btn active" data-state="after">Sesudah Redesign</button>
-            <button type="button" class="toggle-btn" data-state="before">Baju Lama</button>
+          <div class="simple-step">
+            <strong>3. Pilih Mitra Jahit</strong>
+            <p>Kirim rancangan ke penjahit lokal pilihanmu dan pantau progresnya.</p>
           </div>
         </div>
-        <div class="showcase-stage" id="heroStage">
-          <svg viewBox="0 0 320 300" class="garment-hero-svg" aria-label="Ilustrasi Redesign Jaket Denim Wastra">
-            <!-- Base Jacket Silhouette -->
-            <path id="heroGarmentBody" d="M95 55 L130 40 Q160 55 190 40 L225 55 L275 110 L245 142 L222 120 L222 255 L98 255 L98 120 L75 142 L45 110 Z" fill="#1E324A" stroke="#132234" stroke-width="3"/>
-            <path d="M130 40 L160 72 L190 40" fill="none" stroke="#F6F1E7" stroke-width="3"/>
-            <line x1="160" y1="72" x2="160" y2="255" stroke="#314C6E" stroke-width="2" stroke-dasharray="5 4"/>
-
-            <!-- After-Only Details: Pure Tailoring & Local Wastra Patchwork -->
-            <g id="heroAfterDetails">
-              <!-- Kerah Lapis Tenun Lokal -->
-              <path d="M126 42 Q160 72 194 42 L186 58 Q160 80 134 58 Z" fill="#6B1D2A" stroke="#F6F1E7" stroke-width="1.8"/>
-              <!-- Saku Perca Batik Malangan -->
-              <rect x="174" y="106" width="36" height="38" rx="4" fill="#6B1D2A" stroke="#F6F1E7" stroke-width="2"/>
-              <path d="M178 116 Q192 110 206 116 M178 126 Q192 120 206 126 M178 136 Q192 130 206 136" fill="none" stroke="#F6F1E7" stroke-width="1.5"/>
-              <!-- Panel Perca Teratai di Sisi Kiri -->
-              <rect x="110" y="152" width="40" height="48" rx="4" fill="#6B1D2A" stroke="#F6F1E7" stroke-width="2"/>
-              <circle cx="130" cy="176" r="10" fill="none" stroke="#F6F1E7" stroke-width="1.6"/>
-              <circle cx="130" cy="176" r="4" fill="#F6F1E7"/>
-              <!-- Cropped Hem Stitch -->
-              <line x1="98" y1="214" x2="222" y2="214" stroke="#6B1D2A" stroke-width="4"/>
-              <rect x="96" y="216" width="128" height="43" fill="#F6F1E7"/>
-            </g>
-          </svg>
-        </div>
-        <div class="showcase-caption" id="heroCaption">
-          <strong>Cropped Denim Outer + Perca Batik Malangan &amp; Tenun</strong>
-          <p>Kemeja denim kebesaran dirombak menjadi outer potongan crop dengan kerah tenun dan panel perca batik perajin lokal.</p>
-        </div>
       </div>
-    </div>
-  </section>
-
-  <!-- 3 Pillars of Local Wisdom Unique Value -->
-  <section class="section section-alt">
-    <div class="container">
-      <div class="section-head">
-        <span class="eyebrow">Unique Value · Kearifan Lokal</span>
-        <h2>Teknologi AI yang Berakar pada Budaya Merawat</h2>
-        <p style="color: var(--muted); margin-top: 8px;">
-          Kami memadukan kecerdasan buatan dengan kearifan tekstil Nusantara agar setiap pakaian punya cerita, bukan sekadar tren sesaat.
-        </p>
-      </div>
-      <div class="grid-3">
-        <article class="card craft-card">
-          <span class="tag-maroon">Filosofi Jawa</span>
-          <h3>Semangat "Ngrumat" &amp; "Gemi"</h3>
-          <p>
-            Dalam budaya Jawa, <em>ngrumat</em> berarti merawat barang dengan telaten agar berumur panjang dan tetap bernilai.
-            Alih-alih membuang baju lama, AI membantu merancang ulang potongannya agar kembali layak pakai.
-          </p>
-        </article>
-
-        <article class="card craft-card">
-          <span class="tag-navy">Zero-Waste Patchwork</span>
-          <h3>Perca Wastra Batik &amp; Tenun Lokal</h3>
-          <p>
-            Setiap <em>redesign</em> dapat dipadukan dengan <strong>limbah kain perca sisa produksi perajin Batik Malangan dan Tenun lokal</strong>.
-            Menyelamatkan sisa kain pengrajin sekaligus membuat bajumu <em>one-of-a-kind</em>.
-          </p>
-        </article>
-
-        <article class="card craft-card">
-          <span class="tag-maroon">Artisan Empowerment</span>
-          <h3>Label "Dirumat Oleh..." &amp; Kantong Perca</h3>
-          <p>
-            Mengangkat martabat penjahit rumahan Malang sebagai <em>fashion maker</em>. Setiap hasil jahitan dilengkapi
-            <strong>hangtag nama penjahitnya</strong> dan dikemas dalam kantong serut kain perca <em>reusable</em>.
-          </p>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- Silhouette Showcase -->
-  <section class="section">
-    <div class="container">
-      <div class="section-head">
-        <span class="eyebrow">Eksplorasi Gaya Redesign</span>
-        <h2>Ubah Baju Lama Jadi Siluet Kontemporer Berkarakter</h2>
-      </div>
-      <div class="grid-2">
-        <div class="card feature-card">
-          <div class="icon-badge maroon">01</div>
-          <h3>Modern Surjan &amp; Kebaya Cut Outer</h3>
-          <p>
-            Kemeja atau jaket lamamu dirombak dengan potongan kerah menyilang ala busana klasik Nusantara yang dipadukan
-            aksen perca tenun—tetap ringan dan kasual dipakai ke kampus maupun nongkrong.
-          </p>
-          <a href="studio.html?style=surjan" class="btn btn-maroon btn-sm">Coba Siluet Ini →</a>
-        </div>
-
-        <div class="card feature-card">
-          <div class="icon-badge navy">02</div>
-          <h3>Boxy Cropped, Utility Vest &amp; Wastra Tote</h3>
-          <p>
-            Celana jeans usang atau kemeja kebesaran diubah menjadi <em>cropped jacket</em>, rompi <em>streetwear</em>,
-            atau tas jinjing harian dengan tambalan motif Batik Malangan yang kokoh.
-          </p>
-          <a href="studio.html?style=cropped" class="btn btn-navy btn-sm">Coba Siluet Ini →</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- How It Works -->
-  <section class="section section-alt">
-    <div class="container">
-      <div class="section-head">
-        <span class="eyebrow">Alur Ngrumat</span>
-        <h2>4 Langkah Menghidupkan Kembali Baju Lamamu</h2>
-      </div>
-      <div class="grid-4">
-        <div class="step-card">
-          <span class="step-num">1</span>
-          <h4>Unggah Foto Baju</h4>
-          <p>Foto baju lama dari lemarimu agar AI Vision mengenali jenis kain dan warnanya.</p>
-        </div>
-        <div class="step-card">
-          <span class="step-num">2</span>
-          <h4>Pilih Siluet &amp; Wastra</h4>
-          <p>Tentukan potongan baru dan tambahkan aksen perca Batik Malangan atau Tenun lokal.</p>
-        </div>
-        <div class="step-card">
-          <span class="step-num">3</span>
-          <h4>Dijahit Maker Malang</h4>
-          <p>AI menyusun <em>tech-pack</em> ukuran untuk dieksekusi penjahit lokal terdekat.</p>
-        </div>
-        <div class="step-card">
-          <span class="step-num">4</span>
-          <h4>Terima &amp; Raih Cap Ngrumat</h4>
-          <p>Terima baju barumu dalam kantong perca beserta poin Eco-Reward keberlanjutan.</p>
-        </div>
-      </div>
-    </div>
-  </section>
+    </section>
+  </main>
 
   <footer class="footer">
     <div class="container footer-inner">
-      <div>
-        <a href="index.html" class="brand brand-light">
-          <span class="brand-dot"></span>
-          bajuku<span>.co</span>
-        </a>
-        <p>Ekosistem AI Fashion Redesign &amp; Pemberdayaan Penjahit serta Perajin Wastra Lokal.</p>
-      </div>
+      <a href="index.html" class="brand brand-light">
+        <span class="brand-dot"></span>bajuku<span>.co</span>
+      </a>
       <div class="footer-links">
         <a href="index.html">Beranda</a>
-        <a href="studio.html">AI Redesign</a>
-        <a href="mitra.html">Maker Lokal</a>
-        <a href="lacak.html">Lacak &amp; Ngrumat</a>
+        <a href="studio.html">AI Studio</a>
+        <a href="mitra.html">Mitra Jahit</a>
+        <a href="lacak.html">Lacak Pesanan</a>
       </div>
     </div>
   </footer>
