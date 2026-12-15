@@ -3,8 +3,8 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const geminiKey = process.env.GEMINI_API_KEY;
-  const hfToken = process.env.HF_TOKEN;
+  const geminiKey = (process.env.GEMINI_API_KEY || "").trim();
+  const hfToken = (process.env.HF_TOKEN || "").trim();
 
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
@@ -83,9 +83,8 @@ Balas HANYA dalam JSON valid:
     // =========================================================================
     if (geminiKey) {
       const geminiImageModels = [
-        "gemini-nano-banana-2.1",
-        "gemini-3.1-flash-image",
-        "gemini-2.5-flash-image"
+        "gemini-2.5-flash-image",
+        "gemini-3.1-flash-image-preview"
       ];
 
       const geminiParts = [{ text: editInstruction }];
@@ -125,28 +124,35 @@ Balas HANYA dalam JSON valid:
     }
 
     // =========================================================================
-    // TAHAP 2B: Image-to-Image Editing Gratis via Hugging Face (Qwen-Image-Edit / Kontext)
+    // TAHAP 2B: Image-to-Image Editing Gratis via Hugging Face Inference Providers
     // =========================================================================
     if (hfToken && imageBase64) {
       const dataUri = `data:${imageMimeType};base64,${imageBase64}`;
-      const editEndpoints = [
-        "https://router.huggingface.co/fal-ai/fal-ai/qwen-image-edit/image-to-image",
-        "https://router.huggingface.co/fal-ai/fal-ai/flux-pro/kontext"
+      const editTargets = [
+        {
+          url: "https://router.huggingface.co/fal-ai/fal-ai/qwen-image-edit",
+          payload: { prompt: editInstruction, image_urls: [dataUri] }
+        },
+        {
+          url: "https://router.huggingface.co/fal-ai/fal-ai/flux-2/klein/9b/edit",
+          payload: { prompt: editInstruction, image_urls: [dataUri] }
+        },
+        {
+          url: "https://router.huggingface.co/fal-ai/fal-ai/flux-pro/kontext",
+          payload: { prompt: editInstruction, image_url: dataUri }
+        }
       ];
 
       let lastHfError = "";
 
-      for (const endpoint of editEndpoints) {
-        const hfResp = await fetch(endpoint, {
+      for (const target of editTargets) {
+        const hfResp = await fetch(target.url, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${hfToken}`,
             "Content-Type": "application/json"
           },
-          body: JSON.stringify({
-            prompt: editInstruction,
-            image_url: dataUri
-          }),
+          body: JSON.stringify(target.payload),
           signal: AbortSignal.timeout(28000)
         });
 
@@ -189,16 +195,14 @@ Balas HANYA dalam JSON valid:
       }
 
       return res.status(502).json({
-        error: "Model Image-to-Image sedang memproses atau kuota token habis.",
-        detail: lastHfError
+        error: `Gagal memproses gambar di Hugging Face: ${lastHfError.slice(0, 220)}`
       });
     }
 
-    // Jika pengguna mengunggah foto tetapi token Image-to-Image belum terpasang:
-    if (imageBase64) {
+    if (imageBase64 && !hfToken) {
       return res.status(400).json({
         error:
-          "Agar AI mengedit foto bajumu tanpa mengubah bentuk aslinya, tambahkan HF_TOKEN gratis dari Hugging Face (atau aktifkan kredit Free Trial Google Cloud pada GEMINI_API_KEY) di Environment Variables Vercel."
+          "HF_TOKEN belum terbaca di Production. Pastikan kotak Production tercentang di Vercel Environment Variables lalu lakukan Redeploy."
       });
     }
 
