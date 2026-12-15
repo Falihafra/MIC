@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mitra Lokal — bajuku.co</title>
+  <title>Maker Lokal Malang — bajuku.co</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
@@ -19,10 +19,10 @@
       <button class="nav-toggle" id="navToggle" aria-label="Buka Menu">☰</button>
       <nav class="nav-links" id="navLinks">
         <a href="index.html">Beranda</a>
-        <a href="studio.html">AI Studio</a>
-        <a href="mitra.html" class="active">Mitra Lokal</a>
-        <a href="lacak.html">Lacak &amp; Eco</a>
-        <a href="studio.html" class="btn btn-maroon btn-sm">Mulai Desain</a>
+        <a href="studio.html">AI Redesign</a>
+        <a href="mitra.html" class="active">Maker Lokal</a>
+        <a href="lacak.html">Lacak &amp; Ngrumat</a>
+        <a href="studio.html" class="btn btn-maroon btn-sm">Mulai Redesign</a>
       </nav>
     </div>
   </header>
@@ -30,27 +30,27 @@
   <main class="section">
     <div class="container">
       <div class="page-banner">
-        <span class="pill-badge">Hyper-Local Fashion Makers · Kota Malang</span>
-        <h1>Pilih Penjahit &amp; Studio Sablon Terdekat</h1>
-        <p>Mitra UMKM terseleksi di 5 kecamatan Kota Malang yang siap mengeksekusi desain <em>tech-pack</em> AI-mu secara rapi.</p>
+        <span class="pill-badge">Hyper-Local Tailors &amp; Wastra Artisans · Kota Malang</span>
+        <h1>Pilih Penjahit &amp; Perajin Wastra Lokal</h1>
+        <p>Mengangkat penjahit rumahan di 5 kecamatan Kota Malang menjadi <em>fashion maker</em>. Setiap pesanan disertai label nama pembuatnya dan kantong serut kain perca.</p>
       </div>
 
       <!-- Active Draft Banner from AI Studio -->
       <div id="activeDraftBanner" class="draft-banner hidden">
         <div>
-          <span class="tag-maroon">Desain Siap Dipesan</span>
+          <span class="tag-maroon">Rancangan Redesign Siap Dijahit</span>
           <h3 id="draftSummaryTitle">Kemeja Denim Kebesaran</h3>
-          <p id="draftSummaryMeta">Estimasi Total: Rp77.000</p>
+          <p id="draftSummaryMeta">Estimasi Total: Rp96.800</p>
         </div>
-        <a href="studio.html" class="btn btn-navy-outline btn-sm">Ubah Desain</a>
+        <a href="studio.html" class="btn btn-navy-outline btn-sm">Ubah Rancangan</a>
       </div>
 
       <!-- Filter Chips -->
       <div class="filter-bar" id="mitraFilters">
-        <button type="button" class="chip active" data-filter="all">Semua Mitra</button>
-        <button type="button" class="chip" data-filter="upcycle">Upcycle &amp; Permak</button>
-        <button type="button" class="chip" data-filter="sablon">Sablon Streetwear</button>
-        <button type="button" class="chip" data-filter="wastra">Spesialis Perca Wastra</button>
+        <button type="button" class="chip active" data-filter="all">Semua Maker Lokal</button>
+        <button type="button" class="chip" data-filter="wastra">Spesialis Perca Batik &amp; Tenun</button>
+        <button type="button" class="chip" data-filter="nusantara">Siluet Surjan / Kebaya Modern</button>
+        <button type="button" class="chip" data-filter="denim">Upcycle Denim &amp; Outerwear</button>
       </div>
 
       <!-- Maker Cards Grid -->
@@ -62,13 +62,13 @@
   <div class="modal-backdrop hidden" id="checkoutModal">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>Konfirmasi Pesanan ke Mitra</h3>
+        <h3>Konfirmasi Pesanan Ngrumat</h3>
         <button type="button" class="close-btn" id="closeModalBtn">✕</button>
       </div>
       <form id="checkoutForm" class="modal-body">
         <div class="summary-strip">
           <div>
-            <small>Mitra Dipilih</small>
+            <small>Dirumat Oleh</small>
             <strong id="modalMitraName">-</strong>
           </div>
           <div>
@@ -83,17 +83,17 @@
         <label class="field-label mt-12" for="custPhone">Nomor WhatsApp</label>
         <input type="tel" id="custPhone" class="input-text" required placeholder="0812-xxxx-xxxx" />
 
-        <label class="field-label mt-12" for="deliveryMethod">Metode Serah Terima Baju</label>
+        <label class="field-label mt-12" for="deliveryMethod">Metode Serah Terima Baju Lama</label>
         <select id="deliveryMethod" class="input-select">
-          <option value="Kurir Lokal (Pick-up &amp; Antar)">Kurir Lokal Malang (Pick-up &amp; Antar)</option>
-          <option value="Antar Langsung ke Studio Mitra">Antar &amp; Ambil Langsung di Studio Mitra</option>
+          <option value="Kurir Lokal Malang (Pick-up &amp; Antar Kantong Perca)">Kurir Lokal Malang (Pick-up &amp; Antar Kantong Perca)</option>
+          <option value="Antar &amp; Ambil Langsung di Rumah Jahit Maker">Antar &amp; Ambil Langsung di Rumah Jahit Maker</option>
         </select>
 
         <label class="field-label mt-12" for="custAddress">Alamat / Kecamatan di Malang</label>
         <input type="text" id="custAddress" class="input-text" required placeholder="Jl. Soekarno Hatta, Lowokwaru, Malang" />
 
         <button type="submit" class="btn btn-maroon btn-full mt-16">
-          Konfirmasi &amp; Lacak Pesanan
+          Konfirmasi &amp; Lacak Progres
         </button>
       </form>
     </div>
@@ -103,13 +103,13 @@
     <div class="container footer-inner">
       <div>
         <a href="index.html" class="brand brand-light"><span class="brand-dot"></span>bajuku<span>.co</span></a>
-        <p>Ekosistem Kustomisasi, Upcycle &amp; Sablon Fashion Berbasis AI + Maker Lokal.</p>
+        <p>Ekosistem AI Fashion Redesign &amp; Pemberdayaan Penjahit serta Perajin Wastra Lokal.</p>
       </div>
       <div class="footer-links">
         <a href="index.html">Beranda</a>
-        <a href="studio.html">AI Studio</a>
-        <a href="mitra.html">Mitra Lokal</a>
-        <a href="lacak.html">Lacak &amp; Eco</a>
+        <a href="studio.html">AI Redesign</a>
+        <a href="mitra.html">Maker Lokal</a>
+        <a href="lacak.html">Lacak &amp; Ngrumat</a>
       </div>
     </div>
   </footer>
