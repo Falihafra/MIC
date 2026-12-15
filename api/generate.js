@@ -4,6 +4,8 @@ module.exports = async function handler(req, res) {
   }
 
   const geminiKey = (process.env.GEMINI_API_KEY || "").trim();
+  const cfAccountId = (process.env.CF_ACCOUNT_ID || "").trim();
+  const cfApiToken = (process.env.CF_API_TOKEN || "").trim();
   const hfToken = (process.env.HF_TOKEN || "").trim();
 
   try {
@@ -22,23 +24,27 @@ module.exports = async function handler(req, res) {
     // =========================================================================
     // TAHAP 1: Susun Instruksi Edit Ketat (Mengunci Foto Asli) + Catatan Penjahit
     // =========================================================================
-    let editInstruction = `Keep the exact same clothing item, fabric color, folds, sleeves, hanger/mannequin, and plain background from the original image completely unchanged. ONLY apply this specific modification: ${userPrompt}${
+    let editInstruction = `Keep the exact same clothing item, base fabric color, folds, sleeves, hanger, and plain background from the reference image unchanged. ONLY apply this specific change: ${userPrompt}${
       style !== "Bebas sesuai perintah" ? `, adjusted to ${style}` : ""
-    }${addons.length > 0 ? `, adding ${addonsText}` : ""}. Photorealistic product photo, seamless stitching.`;
+    }${addons.length > 0 ? `, adding ${addonsText}` : ""}. Photorealistic studio product photo.`;
 
     let tailorNote =
       "Pertahankan struktur utama pakaian asli dan terapkan perubahan hanya pada bagian yang diminta dengan jahitan rapi.";
 
     if (geminiKey) {
       const plannerPrompt = `Kamu adalah asisten teknis fashion redesign untuk platform bajuku.co.
-Pengguna ${imageBase64 ? "MENGUNGGAH FOTO BAJU ASLI dan ingin mengedit HANYA bagian tertentu dari foto tersebut tanpa mengubah keseluruhan baju" : "ingin membuat visual desain baju dari deskripsi teks"}.
+Pengguna ${
+        imageBase64
+          ? "MENGUNGGAH FOTO BAJU ASLI dan ingin mengedit HANYA bagian tertentu dari foto tersebut tanpa mengubah keseluruhan baju"
+          : "ingin membuat visual desain baju dari deskripsi teks"
+      }.
 
 Perintah pengguna: "${userPrompt}"
 Arah potongan: "${style}"
 Add-on tambahan: "${addonsText}"
 
 Tugasmu:
-1. Buat "editInstruction" dalam Bahasa Inggris yang sangat presisi untuk model Image-to-Image Editor. Jika ada foto asli, WAJIB mulai dengan kalimat yang mengunci seluruh bagian foto asli (warna kain dasar, bentuk kerah/lengan/badan, gantungan/latar belakang) agar TIDAK berubah, lalu jelaskan secara spesifik bagian mana saja yang diubah sesuai perintah pengguna.
+1. Buat "editInstruction" dalam Bahasa Inggris yang sangat presisi untuk model Image Editing (FLUX.2 / Gemini). Jika ada foto asli, WAJIB mulai dengan kalimat yang mengunci seluruh bagian foto asli (warna kain dasar, bentuk kerah/lengan/badan, gantungan/latar belakang) agar TIDAK berubah, lalu jelaskan secara spesifik bagian mana saja yang diubah sesuai perintah pengguna.
 2. Buat "tailorNote" (2-3 kalimat ringkas dalam Bahasa Indonesia) untuk panduan penjahit lokal.
 
 Balas HANYA dalam JSON valid:
@@ -61,7 +67,7 @@ Balas HANYA dalam JSON valid:
         body: JSON.stringify({
           contents: [{ parts: plannerParts }],
           generationConfig: {
-            temperature: 0.3,
+            temperature: 0.25,
             responseMimeType: "application/json"
           }
         })
@@ -79,14 +85,66 @@ Balas HANYA dalam JSON valid:
     }
 
     // =========================================================================
-    // TAHAP 2A: Coba Gemini Native Image Editing (Jika Akun Punya Saldo/Trial)
+    // TAHAP 2A: Cloudflare Workers AI — FLUX.2 [klein] 9B (Gratis 10.000 Neurons/Hari)
+    // =========================================================================
+    if (cfAccountId && cfApiToken) {
+      const cfUrl = `https://api.cloudflare.com/client/v4/accounts/${cfAccountId}/ai/run/@cf/black-forest-labs/flux-2-klein-9b`;
+      const form = new FormData();
+      form.append("prompt", editInstruction);
+      form.append("width", "768");
+      form.append("height", "768");
+      form.append("guidance", "4.0");
+
+      if (imageBase64) {
+        const imgBuffer = Buffer.from(imageBase64, "base64");
+        const imgBlob = new Blob([imgBuffer], { type: imageMimeType || "image/jpeg" });
+        form.append("input_image_0", imgBlob, "garment.jpg");
+      }
+
+      const cfResp = await fetch(cfUrl, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${cfApiToken}`
+        },
+        body: form,
+        signal: AbortSignal.timeout(28000)
+      });
+
+      if (!cfResp.ok) {
+        const errText = await cfResp.text();
+        return res.status(502).json({
+          error: `Cloudflare Workers AI gagal (${cfResp.status}): ${errText.slice(0, 220)}`
+        });
+      }
+
+      const contentType = cfResp.headers.get("content-type") || "";
+      if (contentType.startsWith("image/")) {
+        const buf = Buffer.from(await cfResp.arrayBuffer());
+        return res.status(200).json({
+          success: true,
+          imageDataUrl: `data:${contentType};base64,${buf.toString("base64")}`,
+          tailorNote
+        });
+      }
+
+      const cfJson = await cfResp.json();
+      const b64Image = cfJson?.result?.image || cfJson?.image;
+      if (b64Image) {
+        return res.status(200).json({
+          success: true,
+          imageDataUrl: b64Image.startsWith("data:")
+            ? b64Image
+            : `data:image/png;base64,${b64Image}`,
+          tailorNote
+        });
+      }
+    }
+
+    // =========================================================================
+    // TAHAP 2B: Gemini Native Image Editing (Jika Akun Punya Saldo/Trial)
     // =========================================================================
     if (geminiKey) {
-      const geminiImageModels = [
-        "gemini-2.5-flash-image",
-        "gemini-3.1-flash-image-preview"
-      ];
-
+      const geminiImageModels = ["gemini-2.5-flash-image", "gemini-3.1-flash-image-preview"];
       const geminiParts = [{ text: editInstruction }];
       if (imageBase64) {
         geminiParts.push({
@@ -124,63 +182,33 @@ Balas HANYA dalam JSON valid:
     }
 
     // =========================================================================
-    // TAHAP 2B: Image-to-Image Editing Gratis via Hugging Face Inference Providers
+    // TAHAP 2C: Hugging Face fal-ai/flux/dev/image-to-image (Jika Punya Kredit HF)
     // =========================================================================
     if (hfToken && imageBase64) {
       const dataUri = `data:${imageMimeType};base64,${imageBase64}`;
-      const editTargets = [
+      const hfResp = await fetch(
+        "https://router.huggingface.co/fal-ai/fal-ai/flux/dev/image-to-image",
         {
-          url: "https://router.huggingface.co/fal-ai/fal-ai/qwen-image-edit",
-          payload: { prompt: editInstruction, image_urls: [dataUri] }
-        },
-        {
-          url: "https://router.huggingface.co/fal-ai/fal-ai/flux-2/klein/9b/edit",
-          payload: { prompt: editInstruction, image_urls: [dataUri] }
-        },
-        {
-          url: "https://router.huggingface.co/fal-ai/fal-ai/flux-pro/kontext",
-          payload: { prompt: editInstruction, image_url: dataUri }
-        }
-      ];
-
-      let lastHfError = "";
-
-      for (const target of editTargets) {
-        const hfResp = await fetch(target.url, {
           method: "POST",
           headers: {
             Authorization: `Bearer ${hfToken}`,
             "Content-Type": "application/json"
           },
-          body: JSON.stringify(target.payload),
+          body: JSON.stringify({
+            prompt: editInstruction,
+            image_url: dataUri,
+            strength: 0.62,
+            num_inference_steps: 28,
+            guidance_scale: 3.5
+          }),
           signal: AbortSignal.timeout(28000)
-        });
-
-        if (!hfResp.ok) {
-          lastHfError = await hfResp.text();
-          continue;
         }
+      );
 
-        const contentType = hfResp.headers.get("content-type") || "";
-        if (contentType.startsWith("image/")) {
-          const buf = Buffer.from(await hfResp.arrayBuffer());
-          return res.status(200).json({
-            success: true,
-            imageDataUrl: `data:${contentType};base64,${buf.toString("base64")}`,
-            tailorNote
-          });
-        }
-
+      if (hfResp.ok) {
         const jsonOut = await hfResp.json().catch(() => null);
-        const outputUrl = jsonOut?.images?.[0]?.url || jsonOut?.image?.url || jsonOut?.url;
+        const outputUrl = jsonOut?.images?.[0]?.url || jsonOut?.image?.url;
         if (outputUrl) {
-          if (outputUrl.startsWith("data:image/")) {
-            return res.status(200).json({
-              success: true,
-              imageDataUrl: outputUrl,
-              tailorNote
-            });
-          }
           const fetchedImg = await fetch(outputUrl);
           if (fetchedImg.ok) {
             const imgType = fetchedImg.headers.get("content-type") || "image/png";
@@ -193,21 +221,17 @@ Balas HANYA dalam JSON valid:
           }
         }
       }
-
-      return res.status(502).json({
-        error: `Gagal memproses gambar di Hugging Face: ${lastHfError.slice(0, 220)}`
-      });
     }
 
-    if (imageBase64 && !hfToken) {
+    if (imageBase64) {
       return res.status(400).json({
         error:
-          "HF_TOKEN belum terbaca di Production. Pastikan kotak Production tercentang di Vercel Environment Variables lalu lakukan Redeploy."
+          "Tambahkan CF_ACCOUNT_ID dan CF_API_TOKEN gratis dari Cloudflare Workers AI di Environment Variables Vercel agar AI dapat mengedit foto bajumu tanpa mengubah bentuk aslinya."
       });
     }
 
     // =========================================================================
-    // TAHAP 2C: Text-to-Image (HANYA jika pengguna TIDAK mengunggah foto)
+    // TAHAP 2D: Text-to-Image (HANYA jika pengguna tidak mengunggah foto)
     // =========================================================================
     const seed = Math.floor(Math.random() * 1000000);
     const t2iPrompt = `${editInstruction}, studio product photography on soft warm off-white background, ghost mannequin, front view, photorealistic, high detail, no text`;
