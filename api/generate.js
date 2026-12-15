@@ -3,12 +3,8 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return res.status(500).json({
-      error: "GEMINI_API_KEY belum dipasang di Environment Variables Vercel."
-    });
-  }
+  const geminiKey = process.env.GEMINI_API_KEY;
+  const hfToken = process.env.HF_TOKEN;
 
   try {
     const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
@@ -17,177 +13,222 @@ module.exports = async function handler(req, res) {
       style = "Bebas sesuai perintah",
       addons = [],
       imageBase64 = null,
-      imageMimeType = null
+      imageMimeType = "image/jpeg"
     } = body;
 
-    const addonsText = addons.length > 0 ? addons.join(", ") : "Tidak ada tambahan khusus";
-    const userPrompt = prompt.trim() || "Ubah menjadi pakaian kasual modern yang rapi dan stylish";
+    const addonsText = addons.length > 0 ? addons.join(", ") : "Tidak ada";
+    const userPrompt = prompt.trim() || "Ubah desain pakaian sesuai gaya pilihan";
 
     // =========================================================================
-    // JALUR 1: Coba Gemini Native Image Generation (jika akun punya billing)
+    // TAHAP 1: Susun Instruksi Edit Ketat (Mengunci Foto Asli) + Catatan Penjahit
     // =========================================================================
-    const directInstruction = `You are a professional fashion redesign visualizer.
-${imageBase64 ? "Redesign the clothing shown in the uploaded photo while keeping its base fabric recognizable." : "Create a redesigned clothing product photo based on the request."}
-Request: ${userPrompt}
-Style: ${style}
-Add-ons: ${addonsText}
-Generate ONE clean photorealistic studio product photo on a soft warm off-white background (no watermarks, no text overlays), and write 2-3 short sentences in Indonesian explaining the tailoring steps.`;
-
-    const directParts = [{ text: directInstruction }];
-    if (imageBase64 && imageMimeType) {
-      directParts.push({
-        inlineData: { mimeType: imageMimeType, data: imageBase64 }
-      });
-    }
-
-    const paidImageModels = [
-      "gemini-3.1-flash-lite-image",
-      "gemini-3.1-flash-image",
-      "gemini-2.5-flash-image"
-    ];
-
-    let geminiErrorMsg = "";
-
-    for (const model of paidImageModels) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-      const response = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: directParts }],
-          generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
-        })
-      });
-
-      if (!response.ok) {
-        const errJson = await response.json().catch(() => ({}));
-        geminiErrorMsg = errJson?.error?.message || `HTTP ${response.status}`;
-        // Jika API key tidak valid, langsung hentikan dan beri tahu user
-        if (geminiErrorMsg.toLowerCase().includes("api key not valid")) {
-          return res.status(401).json({
-            error: "GEMINI_API_KEY tidak valid. Periksa kembali salinan kunci dari Google AI Studio."
-          });
-        }
-        continue;
-      }
-
-      const data = await response.json();
-      const parts = data?.candidates?.[0]?.content?.parts || [];
-      let generatedImage = null;
-      let generatedMime = "image/png";
-      let tailorNote = "";
-
-      for (const p of parts) {
-        const imgData = p.inlineData || p.inline_data;
-        if (imgData && imgData.data) {
-          generatedImage = imgData.data;
-          generatedMime = imgData.mimeType || imgData.mime_type || "image/png";
-        }
-        if (p.text) {
-          tailorNote += (tailorNote ? " " : "") + p.text.trim();
-        }
-      }
-
-      if (generatedImage) {
-        return res.status(200).json({
-          success: true,
-          imageDataUrl: `data:${generatedMime};base64,${generatedImage}`,
-          tailorNote:
-            tailorNote ||
-            "Desain berhasil dibuat. Panduan visual ini siap dikirim ke penjahit lokal pilihanmu."
-        });
-      }
-    }
-
-    // =========================================================================
-    // JALUR 2 (OTOMATIS GRATIS): Gemini Vision/Text + Free Flux Image Generator
-    // =========================================================================
-    const plannerPrompt = `Kamu adalah desainer fashion redesign untuk platform bajuku.co.
-Analisis permintaan pengguna berikut${imageBase64 ? " beserta foto pakaian lama yang diunggah (perhatikan jenis kain, warna utama, dan motif aslinya)" : ""}:
-- Perintah desain: "${userPrompt}"
-- Arah potongan: "${style}"
-- Add-on tambahan: "${addonsText}"
-
-Balas HANYA dalam JSON valid dengan 2 field berikut:
-{
-  "tailorNote": "2-3 kalimat ringkas dalam Bahasa Indonesia yang menjelaskan langkah penjahitan untuk mengubah pakaian tersebut sesuai permintaan.",
-  "visualPrompt": "Deskripsi foto produk fashion dalam Bahasa Inggris yang sangat spesifik untuk generator gambar AI. Sebutkan warna dan tekstur kain dari foto asli (jika ada), bentuk potongan baru, serta seluruh add-on yang diminta. Akhiri dengan: studio product photography on soft warm off-white background, ghost mannequin, front view, crisp natural lighting, photorealistic, high detail, no text, no watermark."
-}`;
-
-    const plannerParts = [{ text: plannerPrompt }];
-    if (imageBase64 && imageMimeType) {
-      plannerParts.push({
-        inlineData: { mimeType: imageMimeType, data: imageBase64 }
-      });
-    }
+    let editInstruction = `Keep the exact same clothing item, fabric color, folds, sleeves, hanger/mannequin, and plain background from the original image completely unchanged. ONLY apply this specific modification: ${userPrompt}${
+      style !== "Bebas sesuai perintah" ? `, adjusted to ${style}` : ""
+    }${addons.length > 0 ? `, adding ${addonsText}` : ""}. Photorealistic product photo, seamless stitching.`;
 
     let tailorNote =
-      "Potong dan sesuaikan pola pakaian sesuai siluet yang dipilih, lalu pasang detail tambahan dengan jahitan tindas yang rapi.";
-    let visualPrompt = `Redesigned ${userPrompt}, ${style}, featuring ${addonsText}, studio product photography on soft warm off-white background, ghost mannequin, front view, photorealistic, high detail, no text`;
+      "Pertahankan struktur utama pakaian asli dan terapkan perubahan hanya pada bagian yang diminta dengan jahitan rapi.";
 
-    const freeTextModels = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
-    for (const textModel of freeTextModels) {
-      const textUrl = `https://generativelanguage.googleapis.com/v1beta/models/${textModel}:generateContent?key=${apiKey}`;
-      const textResp = await fetch(textUrl, {
+    if (geminiKey) {
+      const plannerPrompt = `Kamu adalah asisten teknis fashion redesign untuk platform bajuku.co.
+Pengguna ${imageBase64 ? "MENGUNGGAH FOTO BAJU ASLI dan ingin mengedit HANYA bagian tertentu dari foto tersebut tanpa mengubah keseluruhan baju" : "ingin membuat visual desain baju dari deskripsi teks"}.
+
+Perintah pengguna: "${userPrompt}"
+Arah potongan: "${style}"
+Add-on tambahan: "${addonsText}"
+
+Tugasmu:
+1. Buat "editInstruction" dalam Bahasa Inggris yang sangat presisi untuk model Image-to-Image Editor. Jika ada foto asli, WAJIB mulai dengan kalimat yang mengunci seluruh bagian foto asli (warna kain dasar, bentuk kerah/lengan/badan, gantungan/latar belakang) agar TIDAK berubah, lalu jelaskan secara spesifik bagian mana saja yang diubah sesuai perintah pengguna.
+2. Buat "tailorNote" (2-3 kalimat ringkas dalam Bahasa Indonesia) untuk panduan penjahit lokal.
+
+Balas HANYA dalam JSON valid:
+{
+  "editInstruction": "...",
+  "tailorNote": "..."
+}`;
+
+      const plannerParts = [{ text: plannerPrompt }];
+      if (imageBase64) {
+        plannerParts.push({
+          inlineData: { mimeType: imageMimeType, data: imageBase64 }
+        });
+      }
+
+      const plannerUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${geminiKey}`;
+      const plannerResp = await fetch(plannerUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts: plannerParts }],
           generationConfig: {
-            temperature: 0.6,
+            temperature: 0.3,
             responseMimeType: "application/json"
           }
         })
       });
 
-      if (textResp.ok) {
-        const textData = await textResp.json();
-        const rawJson = textData?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+      if (plannerResp.ok) {
+        const plannerData = await plannerResp.json();
+        const rawText = plannerData?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
         try {
-          const parsed = JSON.parse(rawJson);
+          const parsed = JSON.parse(rawText);
+          if (parsed.editInstruction) editInstruction = parsed.editInstruction;
           if (parsed.tailorNote) tailorNote = parsed.tailorNote;
-          if (parsed.visualPrompt) visualPrompt = parsed.visualPrompt;
-        } catch (_) {
-          // Gunakan default visualPrompt jika parsing JSON meleset
-        }
-        break;
+        } catch (_) {}
       }
     }
 
-    // Generate gambar nyata menggunakan Flux (gratis, tanpa perlu billing)
+    // =========================================================================
+    // TAHAP 2A: Coba Gemini Native Image Editing (Jika Akun Punya Saldo/Trial)
+    // =========================================================================
+    if (geminiKey) {
+      const geminiImageModels = [
+        "gemini-nano-banana-2.1",
+        "gemini-3.1-flash-image",
+        "gemini-2.5-flash-image"
+      ];
+
+      const geminiParts = [{ text: editInstruction }];
+      if (imageBase64) {
+        geminiParts.push({
+          inlineData: { mimeType: imageMimeType, data: imageBase64 }
+        });
+      }
+
+      for (const model of geminiImageModels) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${geminiKey}`;
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: geminiParts }],
+            generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
+          })
+        });
+
+        if (!response.ok) continue;
+
+        const data = await response.json();
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        for (const p of parts) {
+          const imgData = p.inlineData || p.inline_data;
+          if (imgData && imgData.data) {
+            const mime = imgData.mimeType || imgData.mime_type || "image/png";
+            return res.status(200).json({
+              success: true,
+              imageDataUrl: `data:${mime};base64,${imgData.data}`,
+              tailorNote
+            });
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // TAHAP 2B: Image-to-Image Editing Gratis via Hugging Face (Qwen-Image-Edit / Kontext)
+    // =========================================================================
+    if (hfToken && imageBase64) {
+      const dataUri = `data:${imageMimeType};base64,${imageBase64}`;
+      const editEndpoints = [
+        "https://router.huggingface.co/fal-ai/fal-ai/qwen-image-edit/image-to-image",
+        "https://router.huggingface.co/fal-ai/fal-ai/flux-pro/kontext"
+      ];
+
+      let lastHfError = "";
+
+      for (const endpoint of editEndpoints) {
+        const hfResp = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${hfToken}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            prompt: editInstruction,
+            image_url: dataUri
+          }),
+          signal: AbortSignal.timeout(28000)
+        });
+
+        if (!hfResp.ok) {
+          lastHfError = await hfResp.text();
+          continue;
+        }
+
+        const contentType = hfResp.headers.get("content-type") || "";
+        if (contentType.startsWith("image/")) {
+          const buf = Buffer.from(await hfResp.arrayBuffer());
+          return res.status(200).json({
+            success: true,
+            imageDataUrl: `data:${contentType};base64,${buf.toString("base64")}`,
+            tailorNote
+          });
+        }
+
+        const jsonOut = await hfResp.json().catch(() => null);
+        const outputUrl = jsonOut?.images?.[0]?.url || jsonOut?.image?.url || jsonOut?.url;
+        if (outputUrl) {
+          if (outputUrl.startsWith("data:image/")) {
+            return res.status(200).json({
+              success: true,
+              imageDataUrl: outputUrl,
+              tailorNote
+            });
+          }
+          const fetchedImg = await fetch(outputUrl);
+          if (fetchedImg.ok) {
+            const imgType = fetchedImg.headers.get("content-type") || "image/png";
+            const imgBuf = Buffer.from(await fetchedImg.arrayBuffer());
+            return res.status(200).json({
+              success: true,
+              imageDataUrl: `data:${imgType};base64,${imgBuf.toString("base64")}`,
+              tailorNote
+            });
+          }
+        }
+      }
+
+      return res.status(502).json({
+        error: "Model Image-to-Image sedang memproses atau kuota token habis.",
+        detail: lastHfError
+      });
+    }
+
+    // Jika pengguna mengunggah foto tetapi token Image-to-Image belum terpasang:
+    if (imageBase64) {
+      return res.status(400).json({
+        error:
+          "Agar AI mengedit foto bajumu tanpa mengubah bentuk aslinya, tambahkan HF_TOKEN gratis dari Hugging Face (atau aktifkan kredit Free Trial Google Cloud pada GEMINI_API_KEY) di Environment Variables Vercel."
+      });
+    }
+
+    // =========================================================================
+    // TAHAP 2C: Text-to-Image (HANYA jika pengguna TIDAK mengunggah foto)
+    // =========================================================================
     const seed = Math.floor(Math.random() * 1000000);
-    const imageGenUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(
-      visualPrompt
+    const t2iPrompt = `${editInstruction}, studio product photography on soft warm off-white background, ghost mannequin, front view, photorealistic, high detail, no text`;
+    const t2iUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(
+      t2iPrompt
     )}?width=768&height=768&model=flux&nologo=true&seed=${seed}`;
 
-    const imgResponse = await fetch(imageGenUrl, {
-      signal: AbortSignal.timeout(25000)
-    });
-
-    if (!imgResponse.ok) {
+    const t2iResp = await fetch(t2iUrl, { signal: AbortSignal.timeout(25000) });
+    if (!t2iResp.ok) {
       return res.status(502).json({
-        error: `Server generator gambar sedang sibuk (HTTP ${imgResponse.status}). Coba klik Generate sekali lagi.`
+        error: "Server generator desain sedang sibuk. Silakan coba klik Generate sekali lagi."
       });
     }
 
-    const contentType = imgResponse.headers.get("content-type") || "image/jpeg";
-    if (!contentType.startsWith("image/")) {
-      return res.status(502).json({
-        error: "Respons generator gambar belum valid. Silakan coba klik Generate sekali lagi."
-      });
-    }
-
-    const arrayBuffer = await imgResponse.arrayBuffer();
-    const base64Img = Buffer.from(arrayBuffer).toString("base64");
+    const t2iType = t2iResp.headers.get("content-type") || "image/jpeg";
+    const t2iBuf = Buffer.from(await t2iResp.arrayBuffer());
 
     return res.status(200).json({
       success: true,
-      imageDataUrl: `data:${contentType};base64,${base64Img}`,
+      imageDataUrl: `data:${t2iType};base64,${t2iBuf.toString("base64")}`,
       tailorNote
     });
   } catch (err) {
     return res.status(500).json({
-      error: `Terjadi kendala saat memproses gambar: ${err.message}`
+      error: `Terjadi kendala pada server AI: ${err.message}`
     });
   }
 };
